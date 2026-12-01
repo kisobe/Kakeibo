@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="家計簿登録">
+  <meta name="theme-color" content="#ffffff">
+  <title>家計簿レシート登録</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 100px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 12px 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Passcode Gate */
+    .lock-screen {
+      max-width: 420px;
+      margin: 36px auto;
+      padding: 0 16px;
+    }
+
+    .lock-card {
+      padding: 24px 20px;
+    }
+
+    .lock-head {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .lock-icon {
+      font-size: 36px;
+      margin-bottom: 6px;
+    }
+
+    .lock-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    input[type="date"],
+    input[type="number"],
+    select {
+      width: 100%;
+      font-size: 16px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .btn-outline-primary {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      width: 100%;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      width: auto;
+    }
+
+    .btn-danger-text {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .capture-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Preview */
+    .preview-box {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .preview-img {
+      display: block;
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      cursor: pointer;
+      transition: max-height 0.2s;
+    }
+
+    .preview-img.expanded {
+      max-height: 80vh;
+    }
+
+    .preview-bar {
+      background: var(--surface-alt);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Summary Bar */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .summary-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .summary-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .summary-box.ok {
+      background: var(--success-soft);
+      border-color: #bbf7d0;
+      color: var(--success);
+    }
+
+    .summary-box.warn {
+      background: var(--warning-soft);
+      border-color: #fde68a;
+      color: var(--warning);
+    }
+
+    .ai-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-left: 3px solid var(--primary);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* Segmented Payer */
+    .payer-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .payer-btn {
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .payer-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .bulk-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .bulk-bar-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .bulk-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .bulk-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Group Card (Accordion) */
+    .group-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .group-top {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .group-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .group-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .group-subtotal {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    /* Accordion Inner Items */
+    .accordion-toggle {
+      width: 100%;
+      background: var(--surface-alt);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .items-body {
+      padding: 10px 12px 12px;
+      background: #fcfdff;
+    }
+
+    .item-row {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      margin-bottom: 8px;
+    }
+
+    .item-row-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .item-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 115px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .item-row input,
+    .item-row select {
+      font-size: 15px;
+      padding: 7px 9px;
+      border-radius: 8px;
+    }
+
+    .item-del-btn {
+      width: 34px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .amount-wrap {
+      position: relative;
+    }
+
+    .amount-wrap span {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .amount-wrap input {
+      padding-left: 22px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* Sticky Submit Bar */
+    .sticky-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .sticky-inner {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Loading Overlay & Modal */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .loading-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      text-align: center;
+      max-width: 300px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Alert */
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert-success {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+
+    .default-payer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .default-payer-row select {
+      width: auto;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    /* Duplicate Confirm Modal */
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 420px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      text-align: left;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--warning);
+      margin: 0 0 8px;
+    }
+
+    .dup-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .dup-item {
+      background: var(--warning-soft);
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .dup-existing {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-title">🧾 家計簿レシート登録</h1>
+    <div class="header-actions hidden" id="headerActions">
+      <button type="button" class="btn-ghost" id="btnLock">設定 / ロック</button>
+    </div>
+  </header>
+
+  <!-- Connection & Passcode Screen -->
+  <section class="lock-screen" id="lockScreen">
+    <div class="card lock-card">
+      <div class="lock-head">
+        <div class="lock-icon">🔒</div>
+        <h2 style="margin:0;font-size:18px;">初期設定・ログイン</h2>
+        <p class="lock-desc">初回のみ入力すると、このスマホに記憶されます。</p>
+      </div>
+      <div id="lockError" class="alert alert-error hidden"></div>
+      <div class="field">
+        <label>GAS ウェブアプリ URL（/exec）</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>パスコード</label>
+        <input type="password" id="passcodeInput" placeholder="パスコード" autocomplete="current-password">
+      </div>
+      <button type="button" class="btn btn-primary" id="btnUnlock" style="margin-top:6px;">ログイン</button>
+    </div>
+  </section>
+
+  <!-- Main App -->
+  <main class="container hidden" id="mainApp">
+    <div id="globalAlert" class="hidden"></div>
+
+    <!-- Step 1: Receipt Capture -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. レシート撮影・選択</span>
+        <span style="font-size:11px;font-weight:500;">項目ごとに自動グループ化</span>
+      </div>
+
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="galleryInput" accept="image/*" class="hidden">
+
+      <div class="capture-grid">
+        <button type="button" class="btn btn-primary" id="btnCamera">📷 カメラ撮影</button>
+        <button type="button" class="btn btn-outline-primary" id="btnGallery">🖼️ アルバム</button>
+      </div>
+
+      <div class="default-payer-row">
+        <span>このスマホの初期「支払い」</span>
+        <select id="defaultPayerSelect"></select>
+      </div>
+
+      <div class="default-payer-row">
+        <span>使用する AI モデル</span>
+        <select id="modelSelect"></select>
+      </div>
+
+      <div class="preview-box hidden" id="previewBox">
+        <img id="previewImg" class="preview-img" alt="レシートプレビュー">
+        <div class="preview-bar">
+          <span>画像をタップで拡大/縮小</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnReanalyze">🔄 再解析</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Summary & Diff Check -->
+    <section class="card hidden" id="summaryCard">
+      <div class="card-title">
+        <span>2. 項目ごとの確認・内訳修正</span>
+        <span id="storeNameLabel" style="font-size:12px;color:var(--text);"></span>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span class="summary-label">レシート合計</span>
+          <span class="summary-val" id="receiptTotalVal">-</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-label">現在の入力合計</span>
+          <span class="summary-val" id="entriesTotalVal">¥0</span>
+        </div>
+        <div class="summary-box" id="diffBox">
+          <span class="summary-label">差額</span>
+          <span class="summary-val" id="diffVal">-</span>
+        </div>
+      </div>
+
+      <div class="ai-note hidden" id="aiNote"></div>
+
+      <div class="bulk-bar">
+        <span class="bulk-bar-label">全グループの支払いを一括変更:</span>
+        <div class="bulk-btns" id="bulkPayerBtns"></div>
+      </div>
+
+      <div class="bulk-bar hidden" id="mergeBar" style="margin-top:8px;">
+        <span class="bulk-bar-label">同じ項目グループが複数あります:</span>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btnMergeGroups">📦 同じ項目を統合（内訳保持）</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Category Group Accordion Cards -->
+    <section id="groupsSection">
+      <div id="groupsList"></div>
+      <button type="button" class="btn btn-secondary" id="btnAddGroup">＋ 項目グループを追加（手入力）</button>
+    </section>
+  </main>
+
+  <!-- Sticky Submit Footer -->
+  <div class="sticky-footer hidden" id="stickyFooter">
+    <div class="sticky-inner">
+      <button type="button" class="btn btn-primary" id="btnSubmit">スプレッドシートに登録</button>
+    </div>
+  </div>
+
+  <!-- Duplicate Warning Modal -->
+  <div class="loading-overlay hidden" id="dupModal">
+    <div class="modal-box">
+      <h3 class="modal-title">⚠️ 重複の可能性があります</h3>
+      <p style="margin:0;font-size:13px;color:var(--text-muted);">
+        該当の年月シートに同じ日付・項目・金額の明細が既に登録されています。このまま登録しますか？
+      </p>
+      <div class="dup-list" id="dupList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btnDupCancel">戻って確認</button>
+        <button type="button" class="btn btn-primary" id="btnDupForce">このまま登録</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay hidden" id="loadingOverlay">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div id="loadingText" style="font-size:14px;font-weight:700;">処理中...</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">しばらくお待ちください</div>
+      <button type="button" class="btn btn-secondary btn-sm hidden" id="btnCancelLoading" style="margin-top:14px;">キャンセル</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_GAS_URL = 'kakeibo_gas_url_v1';
+      const STORAGE_PASSCODE = 'kakeibo_app_passcode_v1';
+      const STORAGE_DEFAULT_PAYER = 'kakeibo_default_payer_v1';
+      const STORAGE_MODEL = 'kakeibo_model_v1';
+
+      const MODEL_LABELS = {
+        'gemini-4-hydrogen': 'gemini-4-hydrogen（高精度）',
+        'gemini-3.8-flash': 'gemini-3.8-flash（高速・低コスト）',
+      };
+
+      let nextId = 1;
+
+      const state = {
+        gasUrl: localStorage.getItem(STORAGE_GAS_URL) || '',
+        passcode: '',
+        payers: [],
+        categories: [],
+        models: ['gemini-4-hydrogen', 'gemini-3.8-flash'],
+        defaultPayer: localStorage.getItem(STORAGE_DEFAULT_PAYER) || '',
+        selectedModel: localStorage.getItem(STORAGE_MODEL) || 'gemini-4-hydrogen',
+        imageBase64: '',
+        imageMime: 'image/jpeg',
+        receiptTotal: null,
+        storeName: '',
+        aiNote: '',
+        groups: [],
+      };
+
+      const el = {
+        lockScreen: document.getElementById('lockScreen'),
+        lockError: document.getElementById('lockError'),
+        gasUrlInput: document.getElementById('gasUrlInput'),
+        passcodeInput: document.getElementById('passcodeInput'),
+        btnUnlock: document.getElementById('btnUnlock'),
+        headerActions: document.getElementById('headerActions'),
+        btnLock: document.getElementById('btnLock'),
+        mainApp: document.getElementById('mainApp'),
+        globalAlert: document.getElementById('globalAlert'),
+        cameraInput: document.getElementById('cameraInput'),
+        galleryInput: document.getElementById('galleryInput'),
+        btnCamera: document.getElementById('btnCamera'),
+        btnGallery: document.getElementById('btnGallery'),
+        defaultPayerSelect: document.getElementById('defaultPayerSelect'),
+        modelSelect: document.getElementById('modelSelect'),
+        previewBox: document.getElementById('previewBox'),
+        previewImg: document.getElementById('previewImg'),
+        btnReanalyze: document.getElementById('btnReanalyze'),
+        summaryCard: document.getElementById('summaryCard'),
+        storeNameLabel: document.getElementById('storeNameLabel'),
+        receiptTotalVal: document.getElementById('receiptTotalVal'),
+        entriesTotalVal: document.getElementById('entriesTotalVal'),
+        diffBox: document.getElementById('diffBox'),
+        diffVal: document.getElementById('diffVal'),
+        aiNote: document.getElementById('aiNote'),
+        bulkPayerBtns: document.getElementById('bulkPayerBtns'),
+        mergeBar: document.getElementById('mergeBar'),
+        btnMergeGroups: document.getElementById('btnMergeGroups'),
+        groupsList: document.getElementById('groupsList'),
+        btnAddGroup: document.getElementById('btnAddGroup'),
+        stickyFooter: document.getElementById('stickyFooter'),
+        btnSubmit: document.getElementById('btnSubmit'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        loadingText: document.getElementById('loadingText'),
+        btnCancelLoading: document.getElementById('btnCancelLoading'),
+        dupModal: document.getElementById('dupModal'),
+        dupList: document.getElementById('dupList'),
+        btnDupCancel: document.getElementById('btnDupCancel'),
+        btnDupForce: document.getElementById('btnDupForce'),
+      };
+
+      let activeRequestId = 0;
+      let loadingTimer = null;
+
+      function callGasApi(gasUrl, payload, timeoutMs) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller && timeoutMs
+          ? setTimeout(function () { controller.abort(); }, timeoutMs)
+          : null;
+
+        return fetch(gasUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+          signal: controller ? controller.signal : undefined,
+        })
+          .then(function (res) {
+            if (!res.ok) {
+              throw new Error('HTTPエラー (' + res.status + ')');
+            }
+            return res.text();
+          })
+          .then(function (text) {
+            try {
+              return JSON.parse(text);
+            } catch (_) {
+              throw new Error('GAS から JSON 応答を取得できませんでした。GAS URL やデプロイ設定（アクセス: 全員）を確認してください。');
+            }
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      function todayYmd() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function formatYen(num) {
+        const n = Number(num || 0);
+        return (n < 0 ? '-¥' : '¥') + Math.abs(n).toLocaleString('ja-JP');
+      }
+
+      function calcGroupSubtotal(group) {
+        return (group.items || []).reduce(function (acc, it) {
+          return acc + (Math.round(Number(it.amount) || 0));
+        }, 0);
+      }
+
+      function buildAutoDescription(group, totalGroupCount) {
+        const store = String(state.storeName || '').trim();
+        const itemNames = (group.items || [])
+          .filter(function (it) { return Number(it.amount) >= 0; })
+          .map(function (it) { return String(it.name || '').trim(); })
+          .filter(function (n) { return n !== '' && n !== store; });
+
+        if (totalGroupCount === 1 && store && itemNames.length >= 4) {
+          return store;
+        }
+        if (store && itemNames.length > 0) {
+          const shown = itemNames.slice(0, 4).join('、') + (itemNames.length > 4 ? '他' : '');
+          return store + '（' + shown + '）';
+        }
+        if (store) return store;
+        if (itemNames.length > 0) {
+          return itemNames.slice(0, 4).join('、') + (itemNames.length > 4 ? '他' : '');
+        }
+        return '';
+      }
+
+      function refreshAutoDescriptions() {
+        const total = state.groups.length;
+        state.groups.forEach(function (g) {
+          if (!g.customDesc) {
+            g.description = buildAutoDescription(g, total);
+          }
+        });
+      }
+
+      function setLoading(show, text, allowCancel) {
+        if (loadingTimer) {
+          clearTimeout(loadingTimer);
+          loadingTimer = null;
+        }
+        if (text) el.loadingText.textContent = text;
+        el.btnCancelLoading.classList.toggle('hidden', !allowCancel);
+        el.loadingOverlay.classList.toggle('hidden', !show);
+      }
+
+      function showAlert(type, message) {
+        if (!message) {
+          el.globalAlert.className = 'hidden';
+          el.globalAlert.textContent = '';
+          return;
+        }
+        el.globalAlert.className = 'alert ' + (type === 'success' ? 'alert-success' : 'alert-error');
+        el.globalAlert.textContent = message;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function showLockError(message) {
+        if (!message) {
+          el.lockError.classList.add('hidden');
+          el.lockError.textContent = '';
+          return;
+        }
+        el.lockError.textContent = message;
+        el.lockError.classList.remove('hidden');
+      }
+
+      function applyServerConfig(cfg) {
+        if (cfg && Array.isArray(cfg.payers) && cfg.payers.length > 0) {
+          state.payers = cfg.payers;
+        }
+        if (cfg && Array.isArray(cfg.categories) && cfg.categories.length > 0) {
+          state.categories = cfg.categories;
+        }
+        if (cfg && Array.isArray(cfg.models) && cfg.models.length > 0) {
+          state.models = cfg.models;
+        }
+
+        if (state.payers.indexOf(state.defaultPayer) < 0) {
+          state.defaultPayer = (cfg && cfg.defaultPayer) || state.payers[0] || '';
+        }
+        if (state.models.indexOf(state.selectedModel) < 0) {
+          state.selectedModel = (cfg && cfg.defaultModel) || state.models[0] || 'gemini-4-hydrogen';
+        }
+
+        // 初期支払いプルダウンを構築
+        el.defaultPayerSelect.innerHTML = '';
+        state.payers.forEach(function (p) {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          if (p === state.defaultPayer) opt.selected = true;
+          el.defaultPayerSelect.appendChild(opt);
+        });
+
+        // モデルプルダウンを構築
+        el.modelSelect.innerHTML = '';
+        state.models.forEach(function (m) {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = MODEL_LABELS[m] || m;
+          if (m === state.selectedModel) opt.selected = true;
+          el.modelSelect.appendChild(opt);
+        });
+
+        // 一括支払い変更ボタンを構築
+        el.bulkPayerBtns.innerHTML = '';
+        state.payers.forEach(function (p) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'bulk-btn';
+          btn.setAttribute('data-payer', p);
+          btn.textContent = p;
+          el.bulkPayerBtns.appendChild(btn);
+        });
+      }
+
+      function openMainApp() {
+        el.lockScreen.classList.add('hidden');
+        el.mainApp.classList.remove('hidden');
+        el.headerActions.classList.remove('hidden');
+        renderAll();
+      }
+
+      function lockApp() {
+        localStorage.removeItem(STORAGE_PASSCODE);
+        state.passcode = '';
+        el.gasUrlInput.value = state.gasUrl;
+        el.passcodeInput.value = '';
+        el.mainApp.classList.add('hidden');
+        el.headerActions.classList.add('hidden');
+        el.stickyFooter.classList.add('hidden');
+        el.lockScreen.classList.remove('hidden');
+      }
+
+      function tryUnlock(gasUrl, code, silent) {
+        const cleanUrl = String(gasUrl || '').trim();
+        if (!cleanUrl || cleanUrl.indexOf('https://script.google.com/') !== 0) {
+          if (!silent) showLockError('正しい GAS ウェブアプリ URL（https://script.google.com/.../exec）を入力してください。');
+          return;
+        }
+        if (!code) {
+          if (!silent) showLockError('パスコードを入力してください。');
+          return;
+        }
+
+        showLockError('');
+        setLoading(true, '認証確認中...');
+        callGasApi(cleanUrl, { action: 'verify', passcode: code }, 20000)
+          .then(function (res) {
+            setLoading(false);
+            if (res && res.ok) {
+              state.gasUrl = cleanUrl;
+              state.passcode = code;
+              localStorage.setItem(STORAGE_GAS_URL, cleanUrl);
+              localStorage.setItem(STORAGE_PASSCODE, code);
+              applyServerConfig(res.config || {});
+              openMainApp();
+            } else {
+              localStorage.removeItem(STORAGE_PASSCODE);
+              if (!silent) showLockError((res && res.message) || 'パスコードが正しくありません。');
+            }
+          })
+          .catch(function (err) {
+            setLoading(false);
+            if (!silent) showLockError('通信エラー: ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      function compressImageFile(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onerror = function () { reject(new Error('画像の読み込みに失敗しました。')); };
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onerror = function () { reject(new Error('画像形式を解釈できませんでした。')); };
+            img.onload = function () {
+              const maxDim = 1200;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+              const base64 = dataUrl.split(',')[1];
+              resolve({ dataUrl: dataUrl, base64: base64, mimeType: 'image/jpeg' });
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function handleFileSelected(file) {
+        if (!file) return;
+        showAlert('', '');
+        setLoading(true, '画像を最適化しています...');
+        compressImageFile(file)
+          .then(function (imgObj) {
+            state.imageBase64 = imgObj.base64;
+            state.imageMime = imgObj.mimeType;
+            el.previewImg.src = imgObj.dataUrl;
+            el.previewBox.classList.remove('hidden');
+            runAnalyze();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', err.message || String(err));
+          });
+      }
+
+      function buildGroupsFromLineItems(lineItems, dateStr, payer) {
+        const order = [];
+        const byCat = {};
+        const fallbackCat = state.categories[state.categories.length - 1] || 'その他';
+        (lineItems || []).forEach(function (it) {
+          const cat = state.categories.indexOf(it.category) >= 0 ? it.category : fallbackCat;
+          if (!byCat[cat]) {
+            order.push(cat);
+            byCat[cat] = [];
+          }
+          byCat[cat].push({
+            id: nextId++,
+            name: String(it.name || '').trim(),
+            amount: Math.round(Number(it.amount) || 0),
+          });
+        });
+
+        return order.map(function (cat) {
+          const items = byCat[cat];
+          return {
+            id: nextId++,
+            date: dateStr,
+            payer: payer,
+            category: cat,
+            description: '',
+            customDesc: false,
+            expanded: items.length <= 6,
+            items: items,
+          };
+        });
+      }
+
+      function runAnalyze() {
+        if (!state.imageBase64) return;
+        showAlert('', '');
+        const reqId = ++activeRequestId;
+        setLoading(true, state.selectedModel + ' で読み取っています...', true);
+        callGasApi(
+          state.gasUrl,
+          {
+            action: 'analyze',
+            passcode: state.passcode,
+            base64Image: state.imageBase64,
+            mimeType: state.imageMime,
+            defaultPayer: state.defaultPayer,
+            selectedModel: state.selectedModel,
+          },
+          60000
+        )
+          .then(function (res) {
+            if (reqId !== activeRequestId) return;
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || 'レシートの解析に失敗しました。');
+              return;
+            }
+            const d = res.data;
+            state.receiptTotal = d.receiptTotal;
+            state.storeName = d.storeName || '';
+            state.aiNote = d.note || '';
+            state.groups = buildGroupsFromLineItems(
+              d.lineItems || [],
+              d.receiptDate || todayYmd(),
+              d.defaultPayer || state.defaultPayer
+            );
+            refreshAutoDescriptions();
+            renderAll();
+          })
+          .catch(function (err) {
+            if (reqId !== activeRequestId) return;
+            setLoading(false);
+            const msg = err && err.name === 'AbortError'
+              ? '解析がタイムアウトしました（60秒）。モデルを切り替えるか「🔄 再解析」をお試しください。'
+              : '解析通信エラー: ' + (err && err.message ? err.message : err);
+            showAlert('error', msg);
+          });
+      }
+
+      function moveItemToCategory(fromGroupIdx, itemIdx, newCategory) {
+        const fromGroup = state.groups[fromGroupIdx];
+        if (!fromGroup || fromGroup.category === newCategory) return;
+
+        const movedItem = fromGroup.items.splice(itemIdx, 1)[0];
+        if (!movedItem) return;
+
+        let targetGroup = state.groups.find(function (g) {
+          return g.date === fromGroup.date && g.payer === fromGroup.payer && g.category === newCategory;
+        });
+
+        if (!targetGroup) {
+          targetGroup = {
+            id: nextId++,
+            date: fromGroup.date,
+            payer: fromGroup.payer,
+            category: newCategory,
+            description: '',
+            customDesc: false,
+            expanded: true,
+            items: [],
+          };
+          state.groups.push(targetGroup);
+        } else {
+          targetGroup.expanded = true;
+        }
+        targetGroup.items.push(movedItem);
+
+        if (fromGroup.items.length === 0) {
+          state.groups.splice(fromGroupIdx, 1);
+        }
+
+        refreshAutoDescriptions();
+        renderAll();
+      }
+
+      function mergeDuplicateGroups() {
+        const order = [];
+        const grouped = {};
+        state.groups.forEach(function (g) {
+          const k = g.date + '|' + g.payer + '|' + g.category;
+          if (!grouped[k]) {
+            order.push(k);
+            grouped[k] = {
+              id: g.id,
+              date: g.date,
+              payer: g.payer,
+              category: g.category,
+              description: g.description,
+              customDesc: false,
+              expanded: true,
+              items: g.items.slice(),
+            };
+          } else {
+            grouped[k].items = grouped[k].items.concat(g.items);
+          }
+        });
+        state.groups = order.map(function (k) { return grouped[k]; });
+        refreshAutoDescriptions();
+        renderAll();
+      }
+
+      function updateSummaryAndFooter() {
+        const groupCount = state.groups.length;
+        const sum = state.groups.reduce(function (acc, g) {
+          return acc + calcGroupSubtotal(g);
+        }, 0);
+
+        el.entriesTotalVal.textContent = formatYen(sum);
+
+        if (state.receiptTotal !== null && state.receiptTotal > 0) {
+          el.summaryCard.classList.remove('hidden');
+          el.storeNameLabel.textContent = state.storeName;
+          el.receiptTotalVal.textContent = formatYen(state.receiptTotal);
+          const diff = sum - state.receiptTotal;
+          el.diffVal.textContent = diff === 0 ? '±¥0 (一致)' : (diff > 0 ? '+' : '') + formatYen(diff);
+          el.diffBox.className = 'summary-box ' + (diff === 0 ? 'ok' : 'warn');
+        } else if (groupCount > 0) {
+          el.summaryCard.classList.remove('hidden');
+          el.storeNameLabel.textContent = state.storeName || '手入力';
+          el.receiptTotalVal.textContent = '-';
+          el.diffVal.textContent = '-';
+          el.diffBox.className = 'summary-box';
+        } else {
+          el.summaryCard.classList.add('hidden');
+        }
+
+        if (state.aiNote) {
+          el.aiNote.textContent = '💡 AIメモ: ' + state.aiNote;
+          el.aiNote.classList.remove('hidden');
+        } else {
+          el.aiNote.classList.add('hidden');
+        }
+
+        if (groupCount > 0) {
+          el.stickyFooter.classList.remove('hidden');
+          el.btnSubmit.textContent = 'スプレッドシートに登録（' + groupCount + '項目・' + formatYen(sum) + '）';
+        } else {
+          el.stickyFooter.classList.add('hidden');
+        }
+
+        const seen = {};
+        let hasDup = false;
+        state.groups.forEach(function (g) {
+          const k = g.date + '|' + g.payer + '|' + g.category;
+          if (seen[k]) hasDup = true;
+          seen[k] = true;
+        });
+        el.mergeBar.classList.toggle('hidden', !hasDup);
+      }
+
+      function renderGroups() {
+        el.groupsList.innerHTML = '';
+
+        state.groups.forEach(function (group, gIdx) {
+          const card = document.createElement('div');
+          card.className = 'group-card';
+
+          const top = document.createElement('div');
+          top.className = 'group-top';
+
+          const header = document.createElement('div');
+          header.className = 'group-header';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'group-title-wrap';
+
+          const badge = document.createElement('span');
+          badge.className = 'group-badge';
+          badge.textContent = group.category + '（' + group.items.length + '点）';
+
+          const subEl = document.createElement('span');
+          subEl.className = 'group-subtotal';
+          subEl.id = 'subtotal-' + group.id;
+          subEl.textContent = formatYen(calcGroupSubtotal(group));
+
+          titleWrap.appendChild(badge);
+          titleWrap.appendChild(subEl);
+
+          const delGroupBtn = document.createElement('button');
+          delGroupBtn.type = 'button';
+          delGroupBtn.className = 'btn btn-danger-text btn-sm';
+          delGroupBtn.textContent = '削除';
+          delGroupBtn.addEventListener('click', function () {
+            state.groups.splice(gIdx, 1);
+            refreshAutoDescriptions();
+            renderAll();
+          });
+
+          header.appendChild(titleWrap);
+          header.appendChild(delGroupBtn);
+          top.appendChild(header);
+
+          const grid = document.createElement('div');
+          grid.className = 'field-grid';
+
+          const dateField = document.createElement('div');
+          dateField.innerHTML = '<label>日付</label>';
+          const dateInput = document.createElement('input');
+          dateInput.type = 'date';
+          dateInput.value = group.date;
+          dateInput.addEventListener('change', function (e) {
+            state.groups[gIdx].date = e.target.value;
+            updateSummaryAndFooter();
+          });
+          dateField.appendChild(dateInput);
+
+          const catField = document.createElement('div');
+          catField.innerHTML = '<label>項目(グループ)</label>';
+          const catSelect = document.createElement('select');
+          state.categories.forEach(function (c) {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            if (c === group.category) opt.selected = true;
+            catSelect.appendChild(opt);
+          });
+          catSelect.addEventListener('change', function (e) {
+            state.groups[gIdx].category = e.target.value;
+            renderAll();
+          });
+          catField.appendChild(catSelect);
+
+          grid.appendChild(dateField);
+          grid.appendChild(catField);
+          top.appendChild(grid);
+
+          const payerField = document.createElement('div');
+          payerField.className = 'field';
+          payerField.innerHTML = '<label>支払い</label>';
+          const payerGroup = document.createElement('div');
+          payerGroup.className = 'payer-group';
+          state.payers.forEach(function (p) {
+            const pBtn = document.createElement('button');
+            pBtn.type = 'button';
+            pBtn.className = 'payer-btn' + (group.payer === p ? ' active' : '');
+            pBtn.textContent = p;
+            pBtn.addEventListener('click', function () {
+              state.groups[gIdx].payer = p;
+              renderAll();
+            });
+            payerGroup.appendChild(pBtn);
+          });
+          payerField.appendChild(payerGroup);
+          top.appendChild(payerField);
+
+          const descField = document.createElement('div');
+          descField.className = 'field';
+          descField.innerHTML = '<label>スプレッドシート登録内容</label>';
+          const descInput = document.createElement('input');
+          descInput.type = 'text';
+          descInput.id = 'desc-' + group.id;
+          descInput.value = group.description;
+          descInput.placeholder = '例: 店名（主な品目）';
+          descInput.addEventListener('input', function (e) {
+            state.groups[gIdx].description = e.target.value;
+            state.groups[gIdx].customDesc = true;
+          });
+          descField.appendChild(descInput);
+          top.appendChild(descField);
+
+          card.appendChild(top);
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'accordion-toggle';
+          toggleBtn.innerHTML =
+            '<span>' + (group.expanded ? '▼' : '▶') + ' 内訳明細（' + group.items.length + '点）' + (group.expanded ? 'を閉じる' : 'を開いて編集') + '</span>' +
+            '<span style="font-size:11px;font-weight:500;">品目ごとの金額・項目変更可</span>';
+          toggleBtn.addEventListener('click', function () {
+            state.groups[gIdx].expanded = !state.groups[gIdx].expanded;
+            renderGroups();
+          });
+          card.appendChild(toggleBtn);
+
+          if (group.expanded) {
+            const body = document.createElement('div');
+            body.className = 'items-body';
+
+            group.items.forEach(function (item, iIdx) {
+              const row = document.createElement('div');
+              row.className = 'item-row';
+
+              const rTop = document.createElement('div');
+              rTop.className = 'item-row-top';
+
+              const nameInput = document.createElement('input');
+              nameInput.type = 'text';
+              nameInput.value = item.name;
+              nameInput.placeholder = '品目名';
+              nameInput.addEventListener('input', function (e) {
+                state.groups[gIdx].items[iIdx].name = e.target.value;
+                if (!state.groups[gIdx].customDesc) {
+                  const updatedDesc = buildAutoDescription(state.groups[gIdx], state.groups.length);
+                  state.groups[gIdx].description = updatedDesc;
+                  const dEl = document.getElementById('desc-' + group.id);
+                  if (dEl) dEl.value = updatedDesc;
+                }
+              });
+
+              const delItemBtn = document.createElement('button');
+              delItemBtn.type = 'button';
+              delItemBtn.className = 'item-del-btn';
+              delItemBtn.textContent = '×';
+              delItemBtn.title = 'この品目を削除';
+              delItemBtn.addEventListener('click', function () {
+                state.groups[gIdx].items.splice(iIdx, 1);
+                if (state.groups[gIdx].items.length === 0) {
+                  state.groups.splice(gIdx, 1);
+                }
+                refreshAutoDescriptions();
+                renderAll();
+              });
+
+              rTop.appendChild(nameInput);
+              rTop.appendChild(delItemBtn);
+              row.appendChild(rTop);
+
+              const rBot = document.createElement('div');
+              rBot.className = 'item-row-bottom';
+
+              const itemCatSelect = document.createElement('select');
+              state.categories.forEach(function (c) {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                if (c === group.category) opt.selected = true;
+                itemCatSelect.appendChild(opt);
+              });
+              itemCatSelect.addEventListener('change', function (e) {
+                moveItemToCategory(gIdx, iIdx, e.target.value);
+              });
+
+              const amtWrap = document.createElement('div');
+              amtWrap.className = 'amount-wrap';
+              amtWrap.innerHTML = '<span>¥</span>';
+              const amtInput = document.createElement('input');
+              amtInput.type = 'number';
+              amtInput.inputMode = 'numeric';
+              amtInput.value = item.amount === 0 ? '' : item.amount;
+              amtInput.placeholder = '0';
+              amtInput.addEventListener('input', function (e) {
+                state.groups[gIdx].items[iIdx].amount = Math.round(Number(e.target.value) || 0);
+                const sEl = document.getElementById('subtotal-' + group.id);
+                if (sEl) sEl.textContent = formatYen(calcGroupSubtotal(state.groups[gIdx]));
+                updateSummaryAndFooter();
+              });
+              amtWrap.appendChild(amtInput);
+
+              rBot.appendChild(itemCatSelect);
+              rBot.appendChild(amtWrap);
+              row.appendChild(rBot);
+
+              body.appendChild(row);
+            });
+
+            const addItemBtn = document.createElement('button');
+            addItemBtn.type = 'button';
+            addItemBtn.className = 'btn btn-outline-primary btn-sm';
+            addItemBtn.style.width = '100%';
+            addItemBtn.textContent = '＋ 「' + group.category + '」に品目を追加';
+            addItemBtn.addEventListener('click', function () {
+              state.groups[gIdx].items.push({
+                id: nextId++,
+                name: '',
+                amount: 0,
+              });
+              renderAll();
+            });
+            body.appendChild(addItemBtn);
+
+            card.appendChild(body);
+          }
+
+          el.groupsList.appendChild(card);
+        });
+      }
+
+      function renderAll() {
+        renderGroups();
+        updateSummaryAndFooter();
+      }
+
+      function showDuplicateModal(duplicates) {
+        el.dupList.innerHTML = '';
+        (duplicates || []).forEach(function (d) {
+          const item = document.createElement('div');
+          item.className = 'dup-item';
+
+          const line1 = document.createElement('div');
+          line1.style.fontWeight = '700';
+          line1.textContent =
+            'グループ #' + d.entryIndex + ': ' + d.date + ' / ' + d.category + ' / ' + formatYen(d.amount);
+
+          const line2 = document.createElement('div');
+          line2.style.fontSize = '12px';
+          line2.textContent = '今回: ' + (d.description || '(内容なし)');
+
+          const line3 = document.createElement('div');
+          line3.className = 'dup-existing';
+          const ex = d.existing || {};
+          line3.textContent =
+            '既存（' + (ex.sheetName ? ex.sheetName + ' ' : '') + (ex.rowNumber || '?') + '行目）: ' +
+            (ex.payer || '-') + ' / ' + (ex.description || '(内容なし)') +
+            (d.matchCount > 1 ? '（他 ' + (d.matchCount - 1) + ' 件）' : '');
+
+          item.appendChild(line1);
+          item.appendChild(line2);
+          item.appendChild(line3);
+          el.dupList.appendChild(item);
+        });
+        el.dupModal.classList.remove('hidden');
+      }
+
+      function hideDuplicateModal() {
+        el.dupModal.classList.add('hidden');
+      }
+
+      function submitAll(forceDuplicate) {
+        if (state.groups.length === 0) return;
+
+        const entries = [];
+        for (let i = 0; i < state.groups.length; i++) {
+          const g = state.groups[i];
+          const subtotal = calcGroupSubtotal(g);
+          if (!g.date) {
+            showAlert('error', (i + 1) + '番目のグループの日付を入力してください。');
+            return;
+          }
+          if (!String(g.description || '').trim()) {
+            showAlert('error', '「' + g.category + '」の登録内容を入力してください。');
+            return;
+          }
+          if (!subtotal || subtotal === 0) {
+            showAlert('error', '「' + g.category + '」の合計金額が 0 円です。内訳の金額を確認してください。');
+            return;
+          }
+          entries.push({
+            date: g.date,
+            payer: g.payer,
+            category: g.category,
+            description: String(g.description).trim(),
+            amount: subtotal,
+          });
+        }
+
+        hideDuplicateModal();
+        showAlert('', '');
+        setLoading(true, forceDuplicate ? 'スプレッドシートに登録中...' : '重複チェック・登録中...');
+        callGasApi(
+          state.gasUrl,
+          {
+            action: 'submit',
+            passcode: state.passcode,
+            entries: entries,
+            forceDuplicate: Boolean(forceDuplicate),
+          },
+          30000
+        )
+          .then(function (res) {
+            setLoading(false);
+            if (res && res.duplicateWarning) {
+              showDuplicateModal(res.duplicates);
+              return;
+            }
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || '登録に失敗しました。');
+              return;
+            }
+            const targetLabel =
+              Array.isArray(res.targetSheets) && res.targetSheets.length > 0
+                ? '「' + res.targetSheets.join('」「') + '」'
+                : '年月シート';
+            const createdNote =
+              Array.isArray(res.createdSheets) && res.createdSheets.length > 0
+                ? '（シート「' + res.createdSheets.join('」「') + '」を自動作成しました）'
+                : '';
+            const msg =
+              '✅ ' +
+              res.count +
+              '項目（合計 ' +
+              formatYen(res.totalAmount) +
+              '）を' +
+              targetLabel +
+              'へ登録しました！' +
+              createdNote;
+            state.groups = [];
+            state.receiptTotal = null;
+            state.storeName = '';
+            state.aiNote = '';
+            state.imageBase64 = '';
+            el.previewBox.classList.add('hidden');
+            el.cameraInput.value = '';
+            el.galleryInput.value = '';
+            renderAll();
+            showAlert('success', msg);
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', '登録通信エラー: ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      // Event Listeners
+      el.btnUnlock.addEventListener('click', function () {
+        tryUnlock(el.gasUrlInput.value, el.passcodeInput.value.trim(), false);
+      });
+
+      el.passcodeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') tryUnlock(el.gasUrlInput.value, el.passcodeInput.value.trim(), false);
+      });
+
+      el.btnLock.addEventListener('click', lockApp);
+
+      el.btnCamera.addEventListener('click', function () {
+        el.cameraInput.value = '';
+        el.cameraInput.click();
+      });
+
+      el.btnGallery.addEventListener('click', function () {
+        el.galleryInput.value = '';
+        el.galleryInput.click();
+      });
+
+      el.cameraInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) handleFileSelected(e.target.files[0]);
+      });
+
+      el.galleryInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) handleFileSelected(e.target.files[0]);
+      });
+
+      el.previewImg.addEventListener('click', function () {
+        el.previewImg.classList.toggle('expanded');
+      });
+
+      el.btnReanalyze.addEventListener('click', runAnalyze);
+
+      el.defaultPayerSelect.addEventListener('change', function (e) {
+        state.defaultPayer = e.target.value;
+        localStorage.setItem(STORAGE_DEFAULT_PAYER, state.defaultPayer);
+      });
+
+      el.modelSelect.addEventListener('change', function (e) {
+        state.selectedModel = e.target.value;
+        localStorage.setItem(STORAGE_MODEL, state.selectedModel);
+      });
+
+      el.bulkPayerBtns.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-payer]');
+        if (!btn) return;
+        const p = btn.getAttribute('data-payer');
+        state.groups.forEach(function (g) { g.payer = p; });
+        renderAll();
+      });
+
+      el.btnMergeGroups.addEventListener('click', mergeDuplicateGroups);
+
+      el.btnAddGroup.addEventListener('click', function () {
+        const baseDate =
+          state.groups.length > 0 ? state.groups[state.groups.length - 1].date : todayYmd();
+        const usedCats = state.groups.map(function (g) { return g.category; });
+        const nextCat =
+          state.categories.find(function (c) { return usedCats.indexOf(c) < 0; }) ||
+          state.categories[0] ||
+          'その他';
+        state.groups.push({
+          id: nextId++,
+          date: baseDate,
+          payer: state.defaultPayer,
+          category: nextCat,
+          description: state.storeName || '',
+          customDesc: false,
+          expanded: true,
+          items: [{ id: nextId++, name: '', amount: 0 }],
+        });
+        renderAll();
+      });
+
+      el.btnSubmit.addEventListener('click', function () {
+        submitAll(false);
+      });
+
+      el.btnDupCancel.addEventListener('click', hideDuplicateModal);
+
+      el.btnDupForce.addEventListener('click', function () {
+        submitAll(true);
+      });
+
+      el.btnCancelLoading.addEventListener('click', function () {
+        activeRequestId++;
+        setLoading(false);
+        showAlert('error', '解析をキャンセルしました。');
+      });
+
+      // Init
+      if (state.gasUrl) {
+        el.gasUrlInput.value = state.gasUrl;
+      }
+      const savedCode = localStorage.getItem(STORAGE_PASSCODE);
+      if (state.gasUrl && savedCode) {
+        tryUnlock(state.gasUrl, savedCode, true);
+      }
+    })();
+  </script>
+</body>
+</html>
