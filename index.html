@@ -1144,6 +1144,13 @@
 
     <!-- ===== Utility View ===== -->
     <div id="utilityView" class="hidden">
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="utilSubInput">✏️ 入力・編集</button>
+        <button type="button" class="mode-btn" id="utilSubSummary">📊 光熱費の集計</button>
+      </div>
+
+      <!-- Utility Input Sub-view -->
+      <div id="utilInputPane">
       <section class="card">
         <div class="card-title">
           <span>月別光熱費の登録</span>
@@ -1235,6 +1242,37 @@
 
         <button type="button" class="btn btn-primary" id="btnSaveUtility">💡 月別光熱費へ保存</button>
       </section>
+      </div><!-- /#utilInputPane -->
+
+      <!-- Utility Summary Sub-view -->
+      <div id="utilSummaryPane" class="hidden">
+        <section class="card">
+          <div class="card-title">
+            <span>光熱費の集計期間</span>
+            <span style="font-size:11px;font-weight:500;">最大 36 ヶ月比較可</span>
+          </div>
+
+          <div class="preset-row" id="utilSumPresets">
+            <button type="button" class="preset-btn" data-preset="step-prev">◀ 前月</button>
+            <button type="button" class="preset-btn" data-preset="this">今月</button>
+            <button type="button" class="preset-btn" data-preset="step-next">翌月 ▶</button>
+            <button type="button" class="preset-btn" data-preset="3m">直近3ヶ月</button>
+            <button type="button" class="preset-btn" data-preset="6m">直近6ヶ月</button>
+            <button type="button" class="preset-btn" data-preset="12m">直近12ヶ月</button>
+            <button type="button" class="preset-btn" data-preset="year">今年</button>
+          </div>
+
+          <div class="range-grid">
+            <select id="utilFromMonthSelect" aria-label="光熱費 開始月"></select>
+            <span style="color:var(--text-muted);font-weight:700;">〜</span>
+            <select id="utilToMonthSelect" aria-label="光熱費 終了月"></select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btnLoadUtilSummary">📊 光熱費を集計</button>
+        </section>
+
+        <div id="utilSummaryResult"></div>
+      </div>
     </div>
 
     <!-- ===== Summary View ===== -->
@@ -1333,6 +1371,10 @@
         showFixedInSummary: false,
         summaryViewMode: 'table',
         selectedChartCategory: '',
+        utilSubTab: 'input',
+        utilSummaryData: null,
+        utilViewMode: 'table',
+        utilUsageMetric: 'electricity',
       };
 
       const el = {
@@ -1362,6 +1404,15 @@
         utilWaterUsage: document.getElementById('utilWaterUsage'),
         utilTotalPreview: document.getElementById('utilTotalPreview'),
         btnSaveUtility: document.getElementById('btnSaveUtility'),
+        utilSubInput: document.getElementById('utilSubInput'),
+        utilSubSummary: document.getElementById('utilSubSummary'),
+        utilInputPane: document.getElementById('utilInputPane'),
+        utilSummaryPane: document.getElementById('utilSummaryPane'),
+        utilSumPresets: document.getElementById('utilSumPresets'),
+        utilFromMonthSelect: document.getElementById('utilFromMonthSelect'),
+        utilToMonthSelect: document.getElementById('utilToMonthSelect'),
+        btnLoadUtilSummary: document.getElementById('btnLoadUtilSummary'),
+        utilSummaryResult: document.getElementById('utilSummaryResult'),
         summaryPresets: document.getElementById('summaryPresets'),
         fromMonthSelect: document.getElementById('fromMonthSelect'),
         toMonthSelect: document.getElementById('toMonthSelect'),
@@ -1580,7 +1631,8 @@
             ? curYm
             : state.availableMonths[0] || curYm;
 
-        [el.fromMonthSelect, el.toMonthSelect].forEach(function (sel) {
+        [el.fromMonthSelect, el.toMonthSelect, el.utilFromMonthSelect, el.utilToMonthSelect].forEach(function (sel) {
+          if (!sel) return;
           sel.innerHTML = '';
           state.availableMonths.forEach(function (ym) {
             const opt = document.createElement('option');
@@ -1590,6 +1642,13 @@
             sel.appendChild(opt);
           });
         });
+
+        // 光熱費集計の初期表示は確定済み直近6ヶ月にしておく
+        const completed = state.availableMonths.filter(function (m) { return m < curYm; });
+        if (completed.length > 0 && el.utilFromMonthSelect && el.utilToMonthSelect) {
+          el.utilToMonthSelect.value = completed[0];
+          el.utilFromMonthSelect.value = completed[Math.min(5, completed.length - 1)];
+        }
       }
 
       function switchTab(tab) {
@@ -1606,10 +1665,14 @@
         showAlert('', '');
         updateSummaryAndFooter();
         if (isUtil) {
-          if (!el.utilMonthInput.value) {
-            el.utilMonthInput.value = todayYmd().slice(0, 7);
+          if (state.utilSubTab === 'input') {
+            if (!el.utilMonthInput.value) {
+              el.utilMonthInput.value = todayYmd().slice(0, 7);
+            }
+            loadUtilityForMonth(el.utilMonthInput.value);
+          } else if (!state.utilSummaryData) {
+            loadUtilitySummary();
           }
-          loadUtilityForMonth(el.utilMonthInput.value);
         }
         if (isSum && !state.summaryData) {
           loadMonthlySummary();
@@ -1704,6 +1767,7 @@
             }
             const d = res.data;
             state.summaryData = null;
+            state.utilSummaryData = null;
             el.utilRowStatus.classList.remove('hidden', 'new');
             el.utilRowStatus.textContent = '既存行（' + d.rowNumber + '行目）';
             const syncNote = d.syncedMonthlySheet ? '／「' + d.ym + '」シートの参照も同期しました' : '';
@@ -1717,6 +1781,369 @@
             setLoading(false);
             showAlert('error', '光熱費保存エラー: ' + (err && err.message ? err.message : err));
           });
+      }
+
+      function switchUtilSubTab(sub) {
+        state.utilSubTab = sub;
+        const isInput = sub === 'input';
+        el.utilSubInput.classList.toggle('active', isInput);
+        el.utilSubSummary.classList.toggle('active', !isInput);
+        el.utilInputPane.classList.toggle('hidden', !isInput);
+        el.utilSummaryPane.classList.toggle('hidden', isInput);
+        showAlert('', '');
+        if (isInput) {
+          if (!el.utilMonthInput.value) el.utilMonthInput.value = todayYmd().slice(0, 7);
+          loadUtilityForMonth(el.utilMonthInput.value);
+        } else if (!state.utilSummaryData) {
+          loadUtilitySummary();
+        }
+      }
+
+      function applyUtilitySummaryPreset(preset) {
+        const months = state.availableMonths;
+        if (!months || months.length === 0) return;
+        const curYm = todayYmd().slice(0, 7);
+        const curIdx = months.indexOf(curYm) >= 0 ? months.indexOf(curYm) : 0;
+
+        let fromYm = months[curIdx];
+        let toYm = months[curIdx];
+
+        if (preset === 'step-prev' || preset === 'step-next') {
+          const curFromIdx = months.indexOf(el.utilFromMonthSelect.value);
+          const curToIdx = months.indexOf(el.utilToMonthSelect.value);
+          const baseFrom = curFromIdx >= 0 ? curFromIdx : curIdx;
+          const baseTo = curToIdx >= 0 ? curToIdx : curIdx;
+          const delta = preset === 'step-prev' ? 1 : -1;
+          const maxIdx = months.length - 1;
+          fromYm = months[Math.max(0, Math.min(maxIdx, baseFrom + delta))];
+          toYm = months[Math.max(0, Math.min(maxIdx, baseTo + delta))];
+        } else if (preset === '3m' || preset === '6m' || preset === '12m') {
+          const count = preset === '3m' ? 3 : preset === '6m' ? 6 : 12;
+          const completed = months.filter(function (m) { return m < curYm; });
+          if (completed.length > 0) {
+            toYm = completed[0];
+            fromYm = completed[Math.min(count - 1, completed.length - 1)];
+          }
+        } else if (preset === 'year') {
+          const curYear = curYm.slice(0, 4);
+          const completedThisYear = months.filter(function (m) {
+            return m < curYm && m.indexOf(curYear + '-') === 0;
+          });
+          if (completedThisYear.length > 0) {
+            fromYm = completedThisYear[completedThisYear.length - 1];
+            toYm = completedThisYear[0];
+          } else {
+            const sameYear = months.filter(function (m) { return m.indexOf(curYear + '-') === 0; });
+            if (sameYear.length > 0) {
+              fromYm = sameYear[sameYear.length - 1];
+              toYm = sameYear[0];
+            }
+          }
+        }
+
+        el.utilFromMonthSelect.value = fromYm;
+        el.utilToMonthSelect.value = toYm;
+        loadUtilitySummary();
+      }
+
+      function loadUtilitySummary() {
+        const fromYm = el.utilFromMonthSelect.value;
+        const toYm = el.utilToMonthSelect.value;
+        if (!fromYm || !toYm) return;
+
+        showAlert('', '');
+        setLoading(true, '光熱費の集計を読み込んでいます...');
+        callGasApi(
+          state.gasUrl,
+          { action: 'utilitySummary', passcode: state.passcode, fromYm: fromYm, toYm: toYm },
+          25000
+        )
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || '光熱費集計の取得に失敗しました。');
+              return;
+            }
+            state.utilSummaryData = res.data;
+            renderUtilitySummary();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', '光熱費集計エラー: ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      function renderUtilitySummary() {
+        const data = state.utilSummaryData;
+        el.utilSummaryResult.innerHTML = '';
+        if (!data || !Array.isArray(data.months) || data.months.length === 0) return;
+
+        const months = data.months;
+        const sumTotal = months.reduce(function (a, m) { return a + (m.totalCost || 0); }, 0);
+        const sumElec = months.reduce(function (a, m) { return a + (m.electricityCost || 0); }, 0);
+        const sumGas = months.reduce(function (a, m) { return a + (m.gasCost || 0); }, 0);
+        const sumWater = months.reduce(function (a, m) { return a + (m.waterCost || 0); }, 0);
+        const avgTotal = Math.round(sumTotal / months.length);
+
+        const titlePeriod = months.length === 1
+          ? months[0].month
+          : months[0].month + ' 〜 ' + months[months.length - 1].month + '（' + months.length + 'ヶ月）';
+
+        // KPI Card
+        const kpiCard = document.createElement('section');
+        kpiCard.className = 'card';
+        kpiCard.innerHTML =
+          '<div class="card-title"><span>' + titlePeriod + ' の光熱費</span></div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-box primary"><span class="kpi-label">光熱費合計</span><span class="kpi-val">' + formatYen(sumTotal) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">月平均</span><span class="kpi-val">' + formatYen(avgTotal) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">対象月数</span><span class="kpi-val">' + months.length + 'ヶ月</span></div>' +
+          '</div>' +
+          '<div class="kpi-grid" style="margin-bottom:0;">' +
+            '<div class="kpi-box"><span class="kpi-label">⚡ 電気計</span><span class="kpi-val">' + formatYen(sumElec) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">🔥 ガス計</span><span class="kpi-val">' + formatYen(sumGas) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">💧 水道計</span><span class="kpi-val">' + formatYen(sumWater) + '</span></div>' +
+          '</div>';
+        el.utilSummaryResult.appendChild(kpiCard);
+
+        // Mode switcher (table / chart)
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'mode-switch';
+        const btnT = document.createElement('button');
+        btnT.type = 'button';
+        btnT.className = 'mode-btn' + (state.utilViewMode === 'table' ? ' active' : '');
+        btnT.textContent = '📋 数値表示';
+        btnT.addEventListener('click', function () { state.utilViewMode = 'table'; renderUtilitySummary(); });
+        const btnC = document.createElement('button');
+        btnC.type = 'button';
+        btnC.className = 'mode-btn' + (state.utilViewMode === 'chart' ? ' active' : '');
+        btnC.textContent = '📈 グラフ表示';
+        btnC.addEventListener('click', function () { state.utilViewMode = 'chart'; renderUtilitySummary(); });
+        modeWrap.appendChild(btnT);
+        modeWrap.appendChild(btnC);
+        el.utilSummaryResult.appendChild(modeWrap);
+
+        if (state.utilViewMode === 'chart') {
+          el.utilSummaryResult.appendChild(renderUtilityStackedChartCard(months));
+          el.utilSummaryResult.appendChild(renderUtilityUsageChartCard(months));
+          return;
+        }
+
+        // Numeric table
+        const tblCard = document.createElement('section');
+        tblCard.className = 'card';
+        tblCard.innerHTML = '<div class="card-title"><span>月別光熱費 比較表（横スクロール可）</span></div>';
+
+        const scrollWrap = document.createElement('div');
+        scrollWrap.className = 'table-scroll';
+        const table = document.createElement('table');
+        table.className = 'cmp-table';
+
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        hr.innerHTML =
+          '<th>項目</th>' +
+          months.map(function (m) { return '<th>' + m.month.slice(2) + '</th>'; }).join('') +
+          '<th>合計</th><th>平均</th>';
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+
+        function addUtilRow(label, vals, isYen, unit, rowClass) {
+          const tr = document.createElement('tr');
+          if (rowClass) tr.className = rowClass;
+          const validVals = vals.filter(function (v) { return v !== null && typeof v !== 'undefined'; });
+          const rowSum = validVals.reduce(function (a, v) { return a + v; }, 0);
+          const rowAvg = validVals.length > 0 ? rowSum / validVals.length : null;
+          const fmt = function (v) {
+            if (v === null || typeof v === 'undefined') return '<span style="color:#94a3b8;">-</span>';
+            if (isYen) return formatYen(Math.round(v));
+            const rounded = Math.round(v * 10) / 10;
+            return rounded.toLocaleString('ja-JP') + (unit ? ' ' + unit : '');
+          };
+          tr.innerHTML =
+            '<td>' + label + '</td>' +
+            vals.map(function (v) { return '<td>' + fmt(v) + '</td>'; }).join('') +
+            '<td class="col-agg">' + (validVals.length > 0 ? fmt(rowSum) : '-') + '</td>' +
+            '<td class="col-agg">' + (rowAvg !== null ? fmt(rowAvg) : '-') + '</td>';
+          tbody.appendChild(tr);
+        }
+
+        addUtilRow('光熱費合計', months.map(function (m) { return m.totalCost; }), true, '', 'row-total');
+        addUtilRow('⚡ 電気（円）', months.map(function (m) { return m.electricityCost; }), true, '', '');
+        addUtilRow('⚡ 電気使用量', months.map(function (m) { return m.electricityUsage; }), false, 'kWh', 'row-sub');
+        addUtilRow('🔥 ガス（円）', months.map(function (m) { return m.gasCost; }), true, '', '');
+        addUtilRow('🔥 ガス使用量', months.map(function (m) { return m.gasUsage; }), false, 'm³', 'row-sub');
+        addUtilRow('💧 水道（円）', months.map(function (m) { return m.waterCost; }), true, '', '');
+        addUtilRow('💧 水道使用量', months.map(function (m) { return m.waterUsage; }), false, 'm³', 'row-sub');
+
+        table.appendChild(tbody);
+        scrollWrap.appendChild(table);
+        tblCard.appendChild(scrollWrap);
+        el.utilSummaryResult.appendChild(tblCard);
+      }
+
+      function renderUtilityStackedChartCard(months) {
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="card-title"><span>光熱費 金額推移（積み上げ）</span><span style="font-size:11px;font-weight:500;">棒タップで詳細</span></div>';
+
+        const focusBanner = document.createElement('div');
+        focusBanner.className = 'chart-focus-banner hidden';
+        card.appendChild(focusBanner);
+
+        const maxVal = Math.max(1, months.reduce(function (mx, m) { return Math.max(mx, m.totalCost || 0); }, 0));
+        const avgVal = Math.round(months.reduce(function (a, m) { return a + (m.totalCost || 0); }, 0) / months.length);
+
+        const barW = 34;
+        const gap = 16;
+        const padL = 16;
+        const padR = 16;
+        const padT = 26;
+        const padB = 34;
+        const plotH = 155;
+        const svgW = Math.max(320, padL + padR + months.length * (barW + gap));
+        const svgH = padT + plotH + padB;
+        const avgY = padT + plotH - (avgVal / maxVal) * plotH;
+
+        let barsSvg = '';
+        months.forEach(function (m, idx) {
+          const x = padL + idx * (barW + gap) + gap / 2;
+          const eH = ((m.electricityCost || 0) / maxVal) * plotH;
+          const gH = ((m.gasCost || 0) / maxVal) * plotH;
+          const wH = ((m.waterCost || 0) / maxVal) * plotH;
+          const eY = padT + plotH - eH;
+          const gY = eY - gH;
+          const wY = gY - wH;
+          const topY = Math.min(eY, gY, wY);
+
+          barsSvg +=
+            '<g class="util-bar-tap" data-idx="' + idx + '" style="cursor:pointer;">' +
+              '<rect x="' + x + '" y="' + eY.toFixed(1) + '" width="' + barW + '" height="' + eH.toFixed(1) + '" rx="2" fill="#f59e0b"></rect>' +
+              '<rect x="' + x + '" y="' + gY.toFixed(1) + '" width="' + barW + '" height="' + gH.toFixed(1) + '" rx="2" fill="#ef4444"></rect>' +
+              '<rect x="' + x + '" y="' + wY.toFixed(1) + '" width="' + barW + '" height="' + wH.toFixed(1) + '" rx="2" fill="#2563eb"></rect>' +
+              '<text x="' + (x + barW / 2) + '" y="' + Math.max(12, topY - 5).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#1e293b" font-weight="700">' + formatCompactYen(m.totalCost) + '</text>' +
+              '<text x="' + (x + barW / 2) + '" y="' + (padT + plotH + 16) + '" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">' + m.month.slice(2) + '</text>' +
+            '</g>';
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'chart-wrap';
+        wrap.innerHTML =
+          '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '">' +
+            '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (svgW - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" stroke-width="1"></line>' +
+            barsSvg +
+            '<line x1="' + padL + '" y1="' + avgY.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + avgY.toFixed(1) + '" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="5 4"></line>' +
+          '</svg>';
+
+        wrap.addEventListener('click', function (e) {
+          const g = e.target.closest('.util-bar-tap');
+          if (!g) return;
+          const m = months[Number(g.getAttribute('data-idx'))];
+          if (!m) return;
+          focusBanner.textContent =
+            m.month + '：計 ' + formatYen(m.totalCost) +
+            '（電気 ' + formatYen(m.electricityCost || 0) +
+            ' / ガス ' + formatYen(m.gasCost || 0) +
+            ' / 水道 ' + formatYen(m.waterCost || 0) + '）';
+          focusBanner.classList.remove('hidden');
+        });
+
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        legend.innerHTML =
+          '<span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>電気</span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>ガス</span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>水道</span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span>月平均 (' + formatYen(avgVal) + ')</span>';
+
+        card.appendChild(wrap);
+        card.appendChild(legend);
+        return card;
+      }
+
+      function renderUtilityUsageChartCard(months) {
+        const metrics = {
+          electricity: { label: '⚡ 電気使用量', unit: 'kWh', key: 'electricityUsage', color: '#f59e0b' },
+          gas: { label: '🔥 ガス使用量', unit: 'm³', key: 'gasUsage', color: '#ef4444' },
+          water: { label: '💧 水道使用量', unit: 'm³', key: 'waterUsage', color: '#2563eb' },
+        };
+        const active = metrics[state.utilUsageMetric] || metrics.electricity;
+
+        const card = document.createElement('section');
+        card.className = 'card';
+
+        const head = document.createElement('div');
+        head.className = 'card-title';
+        head.innerHTML = '<span>使用量の月推移</span>';
+
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:auto;font-size:13px;padding:5px 10px;border-radius:8px;';
+        Object.keys(metrics).forEach(function (k) {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = metrics[k].label + '（' + metrics[k].unit + '）';
+          if (k === state.utilUsageMetric) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', function (e) {
+          state.utilUsageMetric = e.target.value;
+          renderUtilitySummary();
+        });
+        head.appendChild(sel);
+        card.appendChild(head);
+
+        const rawVals = months.map(function (m) { return m[active.key]; });
+        const validVals = rawVals.filter(function (v) { return v !== null && typeof v !== 'undefined'; });
+        const maxVal = Math.max(1, validVals.length > 0 ? Math.max.apply(null, validVals) : 1);
+        const sumVal = validVals.reduce(function (a, v) { return a + v; }, 0);
+        const avgVal = validVals.length > 0 ? sumVal / validVals.length : 0;
+
+        const barW = 34;
+        const gap = 16;
+        const padL = 16;
+        const padR = 16;
+        const padT = 24;
+        const padB = 34;
+        const plotH = 130;
+        const svgW = Math.max(320, padL + padR + months.length * (barW + gap));
+        const svgH = padT + plotH + padB;
+        const avgY = padT + plotH - (avgVal / maxVal) * plotH;
+
+        let barsSvg = '';
+        months.forEach(function (m, idx) {
+          const v = rawVals[idx];
+          const x = padL + idx * (barW + gap) + gap / 2;
+          const numV = v || 0;
+          const h = (numV / maxVal) * plotH;
+          const y = padT + plotH - h;
+          const labelTxt = v === null || typeof v === 'undefined' ? '-' : String(Math.round(v * 10) / 10);
+          barsSvg +=
+            '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + h.toFixed(1) + '" rx="3" fill="' + active.color + '"></rect>' +
+            '<text x="' + (x + barW / 2) + '" y="' + Math.max(12, y - 5).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#1e293b" font-weight="700">' + labelTxt + '</text>' +
+            '<text x="' + (x + barW / 2) + '" y="' + (padT + plotH + 16) + '" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">' + m.month.slice(2) + '</text>';
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'chart-wrap';
+        wrap.innerHTML =
+          '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '">' +
+            '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (svgW - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" stroke-width="1"></line>' +
+            barsSvg +
+            (validVals.length > 0 ? '<line x1="' + padL + '" y1="' + avgY.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + avgY.toFixed(1) + '" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="5 4"></line>' : '') +
+          '</svg>';
+
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        legend.innerHTML =
+          '<span class="legend-item">合計: <strong>' + (Math.round(sumVal * 10) / 10).toLocaleString('ja-JP') + ' ' + active.unit + '</strong></span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span>請求月平均: <strong>' + (Math.round(avgVal * 10) / 10).toLocaleString('ja-JP') + ' ' + active.unit + '</strong></span>';
+
+        card.appendChild(wrap);
+        card.appendChild(legend);
+        return card;
       }
 
       function applySummaryPreset(preset) {
@@ -2950,6 +3377,22 @@
       });
 
       el.btnSaveUtility.addEventListener('click', saveUtilityForm);
+
+      el.utilSubInput.addEventListener('click', function () {
+        switchUtilSubTab('input');
+      });
+
+      el.utilSubSummary.addEventListener('click', function () {
+        switchUtilSubTab('summary');
+      });
+
+      el.utilSumPresets.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-preset]');
+        if (!btn) return;
+        applyUtilitySummaryPreset(btn.getAttribute('data-preset'));
+      });
+
+      el.btnLoadUtilSummary.addEventListener('click', loadUtilitySummary);
 
       el.summaryPresets.addEventListener('click', function (e) {
         const btn = e.target.closest('button[data-preset]');
