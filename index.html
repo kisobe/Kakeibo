@@ -1153,8 +1153,9 @@
         </div>
 
         <div class="preset-row" id="summaryPresets">
+          <button type="button" class="preset-btn" data-preset="step-prev">◀ 前月</button>
           <button type="button" class="preset-btn" data-preset="this">今月</button>
-          <button type="button" class="preset-btn" data-preset="prev">先月</button>
+          <button type="button" class="preset-btn" data-preset="step-next">翌月 ▶</button>
           <button type="button" class="preset-btn" data-preset="3m">直近3ヶ月</button>
           <button type="button" class="preset-btn" data-preset="6m">直近6ヶ月</button>
           <button type="button" class="preset-btn" data-preset="year">今年</button>
@@ -1632,10 +1633,18 @@
         let fromYm = months[curIdx];
         let toYm = months[curIdx];
 
-        if (preset === 'prev') {
-          const prevIdx = Math.min(curIdx + 1, months.length - 1);
-          fromYm = months[prevIdx];
-          toYm = months[prevIdx];
+        if (preset === 'step-prev' || preset === 'step-next') {
+          const curFromIdx = months.indexOf(el.fromMonthSelect.value);
+          const curToIdx = months.indexOf(el.toMonthSelect.value);
+          const baseFrom = curFromIdx >= 0 ? curFromIdx : curIdx;
+          const baseTo = curToIdx >= 0 ? curToIdx : curIdx;
+          // availableMonths は新しい月が先頭（降順）なので +1 で1ヶ月前、-1 で1ヶ月後
+          const delta = preset === 'step-prev' ? 1 : -1;
+          const maxIdx = months.length - 1;
+          const nextFrom = Math.max(0, Math.min(maxIdx, baseFrom + delta));
+          const nextTo = Math.max(0, Math.min(maxIdx, baseTo + delta));
+          fromYm = months[nextFrom];
+          toYm = months[nextTo];
         } else if (preset === '3m') {
           const startIdx = Math.min(curIdx + 2, months.length - 1);
           fromYm = months[startIdx];
