@@ -660,24 +660,50 @@
     /* Main Tabs */
     .tab-bar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
       background: #e2e8f0;
       padding: 4px;
       border-radius: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .tab-btn {
-      min-height: 40px;
+      min-height: 42px;
       border: none;
       border-radius: 9px;
       background: transparent;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
+    }
+
+    /* Sub Tabs (Underline style) */
+    .sub-tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .sub-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      padding: 9px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .sub-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
     }
 
     /* Utility View */
@@ -1059,13 +1085,18 @@
 
     <!-- Main Tab Switcher -->
     <div class="tab-bar">
-      <button type="button" class="tab-btn active" id="tabRegister">🧾 登録</button>
-      <button type="button" class="tab-btn" id="tabUtility">💡 光熱費</button>
+      <button type="button" class="tab-btn active" id="tabRegister">✏️ 登録</button>
       <button type="button" class="tab-btn" id="tabSummary">📊 集計</button>
     </div>
 
     <!-- ===== Register View ===== -->
     <div id="registerView">
+      <div class="sub-tab-bar">
+        <button type="button" class="sub-tab-btn active" id="regSubReceipt">🧾 レシート・手入力</button>
+        <button type="button" class="sub-tab-btn" id="regSubUtility">💡 光熱費</button>
+      </div>
+
+      <div id="receiptPane">
       <!-- Step 1: Receipt Capture -->
     <section class="card">
       <div class="card-title">
@@ -1140,17 +1171,10 @@
       <div id="groupsList"></div>
       <button type="button" class="btn btn-secondary" id="btnAddGroup">＋ 項目グループを追加（手入力）</button>
     </section>
-    </div><!-- /#registerView -->
-
-    <!-- ===== Utility View ===== -->
-    <div id="utilityView" class="hidden">
-      <div class="mode-switch">
-        <button type="button" class="mode-btn active" id="utilSubInput">✏️ 入力・編集</button>
-        <button type="button" class="mode-btn" id="utilSubSummary">📊 光熱費の集計</button>
-      </div>
+      </div><!-- /#receiptPane -->
 
       <!-- Utility Input Sub-view -->
-      <div id="utilInputPane">
+      <div id="utilInputPane" class="hidden">
       <section class="card">
         <div class="card-title">
           <span>月別光熱費の登録</span>
@@ -1243,6 +1267,43 @@
         <button type="button" class="btn btn-primary" id="btnSaveUtility">💡 月別光熱費へ保存</button>
       </section>
       </div><!-- /#utilInputPane -->
+    </div><!-- /#registerView -->
+
+    <!-- ===== Summary View ===== -->
+    <div id="summaryView" class="hidden">
+      <div class="sub-tab-bar">
+        <button type="button" class="sub-tab-btn active" id="sumSubMonthly">📅 月別家計簿</button>
+        <button type="button" class="sub-tab-btn" id="sumSubUtility">💡 光熱費</button>
+      </div>
+
+      <div id="monthlySummaryPane">
+      <section class="card">
+        <div class="card-title">
+          <span>集計する期間を選択</span>
+          <span style="font-size:11px;font-weight:500;">最大 24 ヶ月比較可</span>
+        </div>
+
+        <div class="preset-row" id="summaryPresets">
+          <button type="button" class="preset-btn" data-preset="step-prev">◀ 前月</button>
+          <button type="button" class="preset-btn" data-preset="this">今月</button>
+          <button type="button" class="preset-btn" data-preset="step-next">翌月 ▶</button>
+          <button type="button" class="preset-btn" data-preset="3m">直近3ヶ月</button>
+          <button type="button" class="preset-btn" data-preset="6m">直近6ヶ月</button>
+          <button type="button" class="preset-btn" data-preset="12m">直近12ヶ月</button>
+          <button type="button" class="preset-btn" data-preset="year">今年</button>
+        </div>
+
+        <div class="range-grid">
+          <select id="fromMonthSelect" aria-label="開始月"></select>
+          <span style="color:var(--text-muted);font-weight:700;">〜</span>
+          <select id="toMonthSelect" aria-label="終了月"></select>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnLoadSummary">📊 集計を表示</button>
+      </section>
+
+      <div id="summaryResult"></div>
+      </div><!-- /#monthlySummaryPane -->
 
       <!-- Utility Summary Sub-view -->
       <div id="utilSummaryPane" class="hidden">
@@ -1272,38 +1333,8 @@
         </section>
 
         <div id="utilSummaryResult"></div>
-      </div>
-    </div>
-
-    <!-- ===== Summary View ===== -->
-    <div id="summaryView" class="hidden">
-      <section class="card">
-        <div class="card-title">
-          <span>集計する期間を選択</span>
-          <span style="font-size:11px;font-weight:500;">最大 24 ヶ月比較可</span>
-        </div>
-
-        <div class="preset-row" id="summaryPresets">
-          <button type="button" class="preset-btn" data-preset="step-prev">◀ 前月</button>
-          <button type="button" class="preset-btn" data-preset="this">今月</button>
-          <button type="button" class="preset-btn" data-preset="step-next">翌月 ▶</button>
-          <button type="button" class="preset-btn" data-preset="3m">直近3ヶ月</button>
-          <button type="button" class="preset-btn" data-preset="6m">直近6ヶ月</button>
-          <button type="button" class="preset-btn" data-preset="12m">直近12ヶ月</button>
-          <button type="button" class="preset-btn" data-preset="year">今年</button>
-        </div>
-
-        <div class="range-grid">
-          <select id="fromMonthSelect" aria-label="開始月"></select>
-          <span style="color:var(--text-muted);font-weight:700;">〜</span>
-          <select id="toMonthSelect" aria-label="終了月"></select>
-        </div>
-
-        <button type="button" class="btn btn-primary" id="btnLoadSummary">📊 集計を表示</button>
-      </section>
-
-      <div id="summaryResult"></div>
-    </div>
+      </div><!-- /#utilSummaryPane -->
+    </div><!-- /#summaryView -->
   </main>
 
   <!-- Sticky Submit Footer -->
@@ -1372,7 +1403,8 @@
         showFixedInSummary: false,
         summaryViewMode: 'table',
         selectedChartCategory: '',
-        utilSubTab: 'input',
+        regSubTab: 'receipt',
+        sumSubTab: 'monthly',
         utilSummaryData: null,
         utilViewMode: 'table',
         utilUsageMetric: 'electricity',
@@ -1389,11 +1421,17 @@
         mainApp: document.getElementById('mainApp'),
         globalAlert: document.getElementById('globalAlert'),
         tabRegister: document.getElementById('tabRegister'),
-        tabUtility: document.getElementById('tabUtility'),
         tabSummary: document.getElementById('tabSummary'),
         registerView: document.getElementById('registerView'),
-        utilityView: document.getElementById('utilityView'),
         summaryView: document.getElementById('summaryView'),
+        regSubReceipt: document.getElementById('regSubReceipt'),
+        regSubUtility: document.getElementById('regSubUtility'),
+        receiptPane: document.getElementById('receiptPane'),
+        utilInputPane: document.getElementById('utilInputPane'),
+        sumSubMonthly: document.getElementById('sumSubMonthly'),
+        sumSubUtility: document.getElementById('sumSubUtility'),
+        monthlySummaryPane: document.getElementById('monthlySummaryPane'),
+        utilSummaryPane: document.getElementById('utilSummaryPane'),
         utilMonthPresets: document.getElementById('utilMonthPresets'),
         utilMonthInput: document.getElementById('utilMonthInput'),
         utilRowStatus: document.getElementById('utilRowStatus'),
@@ -1405,10 +1443,6 @@
         utilWaterUsage: document.getElementById('utilWaterUsage'),
         utilTotalPreview: document.getElementById('utilTotalPreview'),
         btnSaveUtility: document.getElementById('btnSaveUtility'),
-        utilSubInput: document.getElementById('utilSubInput'),
-        utilSubSummary: document.getElementById('utilSubSummary'),
-        utilInputPane: document.getElementById('utilInputPane'),
-        utilSummaryPane: document.getElementById('utilSummaryPane'),
         utilSumPresets: document.getElementById('utilSumPresets'),
         utilFromMonthSelect: document.getElementById('utilFromMonthSelect'),
         utilToMonthSelect: document.getElementById('utilToMonthSelect'),
@@ -1655,28 +1689,53 @@
       function switchTab(tab) {
         state.activeTab = tab;
         const isReg = tab === 'register';
-        const isUtil = tab === 'utility';
-        const isSum = tab === 'summary';
         el.tabRegister.classList.toggle('active', isReg);
-        el.tabUtility.classList.toggle('active', isUtil);
-        el.tabSummary.classList.toggle('active', isSum);
+        el.tabSummary.classList.toggle('active', !isReg);
         el.registerView.classList.toggle('hidden', !isReg);
-        el.utilityView.classList.toggle('hidden', !isUtil);
-        el.summaryView.classList.toggle('hidden', !isSum);
+        el.summaryView.classList.toggle('hidden', isReg);
         showAlert('', '');
         updateSummaryAndFooter();
-        if (isUtil) {
-          if (state.utilSubTab === 'input') {
-            if (!el.utilMonthInput.value) {
-              el.utilMonthInput.value = todayYmd().slice(0, 7);
-            }
+        if (isReg) {
+          if (state.regSubTab === 'utility') {
+            if (!el.utilMonthInput.value) el.utilMonthInput.value = todayYmd().slice(0, 7);
             loadUtilityForMonth(el.utilMonthInput.value);
-          } else if (!state.utilSummaryData) {
+          }
+        } else {
+          if (state.sumSubTab === 'monthly' && !state.summaryData) {
+            loadMonthlySummary();
+          } else if (state.sumSubTab === 'utility' && !state.utilSummaryData) {
             loadUtilitySummary();
           }
         }
-        if (isSum && !state.summaryData) {
+      }
+
+      function switchRegSubTab(sub) {
+        state.regSubTab = sub;
+        const isReceipt = sub === 'receipt';
+        el.regSubReceipt.classList.toggle('active', isReceipt);
+        el.regSubUtility.classList.toggle('active', !isReceipt);
+        el.receiptPane.classList.toggle('hidden', !isReceipt);
+        el.utilInputPane.classList.toggle('hidden', isReceipt);
+        showAlert('', '');
+        updateSummaryAndFooter();
+        if (!isReceipt) {
+          if (!el.utilMonthInput.value) el.utilMonthInput.value = todayYmd().slice(0, 7);
+          loadUtilityForMonth(el.utilMonthInput.value);
+        }
+      }
+
+      function switchSumSubTab(sub) {
+        state.sumSubTab = sub;
+        const isMonthly = sub === 'monthly';
+        el.sumSubMonthly.classList.toggle('active', isMonthly);
+        el.sumSubUtility.classList.toggle('active', !isMonthly);
+        el.monthlySummaryPane.classList.toggle('hidden', !isMonthly);
+        el.utilSummaryPane.classList.toggle('hidden', isMonthly);
+        showAlert('', '');
+        if (isMonthly && !state.summaryData) {
           loadMonthlySummary();
+        } else if (!isMonthly && !state.utilSummaryData) {
+          loadUtilitySummary();
         }
       }
 
@@ -1782,22 +1841,6 @@
             setLoading(false);
             showAlert('error', '光熱費保存エラー: ' + (err && err.message ? err.message : err));
           });
-      }
-
-      function switchUtilSubTab(sub) {
-        state.utilSubTab = sub;
-        const isInput = sub === 'input';
-        el.utilSubInput.classList.toggle('active', isInput);
-        el.utilSubSummary.classList.toggle('active', !isInput);
-        el.utilInputPane.classList.toggle('hidden', !isInput);
-        el.utilSummaryPane.classList.toggle('hidden', isInput);
-        showAlert('', '');
-        if (isInput) {
-          if (!el.utilMonthInput.value) el.utilMonthInput.value = todayYmd().slice(0, 7);
-          loadUtilityForMonth(el.utilMonthInput.value);
-        } else if (!state.utilSummaryData) {
-          loadUtilitySummary();
-        }
       }
 
       function applyUtilitySummaryPreset(preset) {
@@ -2956,7 +2999,7 @@
           el.aiNote.classList.add('hidden');
         }
 
-        if (groupCount > 0 && state.activeTab === 'register') {
+        if (groupCount > 0 && state.activeTab === 'register' && state.regSubTab === 'receipt') {
           el.stickyFooter.classList.remove('hidden');
           el.btnSubmit.textContent = 'スプレッドシートに登録（' + groupCount + '項目・' + formatYen(sum) + '）';
         } else {
@@ -3348,12 +3391,24 @@
         switchTab('register');
       });
 
-      el.tabUtility.addEventListener('click', function () {
-        switchTab('utility');
-      });
-
       el.tabSummary.addEventListener('click', function () {
         switchTab('summary');
+      });
+
+      el.regSubReceipt.addEventListener('click', function () {
+        switchRegSubTab('receipt');
+      });
+
+      el.regSubUtility.addEventListener('click', function () {
+        switchRegSubTab('utility');
+      });
+
+      el.sumSubMonthly.addEventListener('click', function () {
+        switchSumSubTab('monthly');
+      });
+
+      el.sumSubUtility.addEventListener('click', function () {
+        switchSumSubTab('utility');
       });
 
       el.utilMonthPresets.addEventListener('click', function (e) {
@@ -3373,14 +3428,6 @@
       });
 
       el.btnSaveUtility.addEventListener('click', saveUtilityForm);
-
-      el.utilSubInput.addEventListener('click', function () {
-        switchUtilSubTab('input');
-      });
-
-      el.utilSubSummary.addEventListener('click', function () {
-        switchUtilSubTab('summary');
-      });
 
       el.utilSumPresets.addEventListener('click', function (e) {
         const btn = e.target.closest('button[data-preset]');
