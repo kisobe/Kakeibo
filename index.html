@@ -929,6 +929,99 @@
     .cmp-table tr.row-total td.col-agg {
       background: #dbeafe;
     }
+
+    /* Summary View Mode Toggle & Charts */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .mode-btn {
+      min-height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .donut-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .donut-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .donut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 4px 2px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .donut-row:last-child {
+      border-bottom: none;
+    }
+
+    .chart-focus-banner {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -1238,6 +1331,8 @@
         groups: [],
         summaryData: null,
         showFixedInSummary: false,
+        summaryViewMode: 'table',
+        selectedChartCategory: '',
       };
 
       const el = {
@@ -1711,6 +1806,278 @@
           });
       }
 
+      const CHART_COLORS = [
+        '#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899',
+        '#06b6d4', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#64748b'
+      ];
+
+      function formatCompactYen(num) {
+        const n = Number(num || 0);
+        if (Math.abs(n) >= 10000) {
+          return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+        }
+        return n.toLocaleString('ja-JP');
+      }
+
+      function createViewModeSwitcher() {
+        const wrap = document.createElement('div');
+        wrap.className = 'mode-switch';
+
+        const btnTable = document.createElement('button');
+        btnTable.type = 'button';
+        btnTable.className = 'mode-btn' + (state.summaryViewMode === 'table' ? ' active' : '');
+        btnTable.textContent = '📋 数値表示';
+        btnTable.addEventListener('click', function () {
+          state.summaryViewMode = 'table';
+          renderMonthlySummary();
+        });
+
+        const btnChart = document.createElement('button');
+        btnChart.type = 'button';
+        btnChart.className = 'mode-btn' + (state.summaryViewMode === 'chart' ? ' active' : '');
+        btnChart.textContent = '📈 グラフ表示';
+        btnChart.addEventListener('click', function () {
+          state.summaryViewMode = 'chart';
+          renderMonthlySummary();
+        });
+
+        wrap.appendChild(btnTable);
+        wrap.appendChild(btnChart);
+        return wrap;
+      }
+
+      function renderSingleMonthDonutCard(title, itemsObj, categories, totalAmt) {
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="card-title"><span>' + title + '</span><span>' + formatYen(totalAmt) + '</span></div>';
+
+        const positive = categories
+          .map(function (c, i) {
+            return { name: c, amt: Math.max(0, Number(itemsObj[c]) || 0), color: CHART_COLORS[i % CHART_COLORS.length] };
+          })
+          .filter(function (x) { return x.amt > 0; })
+          .sort(function (a, b) { return b.amt - a.amt; });
+
+        if (positive.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'text-align:center;color:var(--text-muted);font-size:13px;padding:16px 0;';
+          empty.textContent = 'データがありません';
+          card.appendChild(empty);
+          return card;
+        }
+
+        const sumPos = positive.reduce(function (a, x) { return a + x.amt; }, 0);
+        const radius = 64;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+
+        const circles = positive.map(function (x) {
+          const frac = x.amt / sumPos;
+          const dash = frac * circumference;
+          const seg =
+            '<circle cx="90" cy="90" r="' + radius + '" fill="none" stroke="' + x.color +
+            '" stroke-width="26" stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) +
+            '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 90 90)"></circle>';
+          offset += dash;
+          return seg;
+        }).join('');
+
+        const layout = document.createElement('div');
+        layout.className = 'donut-layout';
+        layout.innerHTML =
+          '<svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="' + title + '">' +
+            '<circle cx="90" cy="90" r="' + radius + '" fill="none" stroke="#e2e8f0" stroke-width="26"></circle>' +
+            circles +
+            '<text x="90" y="84" text-anchor="middle" font-size="11" fill="#64748b" font-weight="600">合計</text>' +
+            '<text x="90" y="103" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="800">' + formatYen(sumPos) + '</text>' +
+          '</svg>';
+
+        const list = document.createElement('div');
+        list.className = 'donut-list';
+        positive.forEach(function (x) {
+          const pct = ((x.amt / sumPos) * 100).toFixed(1);
+          const row = document.createElement('div');
+          row.className = 'donut-row';
+          row.innerHTML =
+            '<span class="legend-item"><span class="legend-dot" style="background:' + x.color + ';"></span><strong>' + x.name + '</strong></span>' +
+            '<span style="font-variant-numeric:tabular-nums;"><strong>' + formatYen(x.amt) + '</strong> <span style="color:var(--text-muted);font-size:11px;">(' + pct + '%)</span></span>';
+          list.appendChild(row);
+        });
+
+        layout.appendChild(list);
+        card.appendChild(layout);
+        return card;
+      }
+
+      function renderStackedBarChartCard(months) {
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="card-title"><span>月別 総合計推移（積み上げ）</span><span style="font-size:11px;font-weight:500;">棒タップで詳細表示</span></div>';
+
+        const focusBanner = document.createElement('div');
+        focusBanner.className = 'chart-focus-banner hidden';
+        card.appendChild(focusBanner);
+
+        const maxVal = Math.max(
+          1,
+          months.reduce(function (m, x) { return Math.max(m, x.total, x.fixedTotal + x.variableTotal); }, 0)
+        );
+        const avgVal = Math.round(
+          months.reduce(function (a, x) { return a + x.total; }, 0) / months.length
+        );
+
+        const barW = 36;
+        const gap = 16;
+        const padL = 16;
+        const padR = 16;
+        const padT = 26;
+        const padB = 34;
+        const plotH = 160;
+        const svgW = Math.max(320, padL + padR + months.length * (barW + gap));
+        const svgH = padT + plotH + padB;
+
+        const avgY = padT + plotH - (avgVal / maxVal) * plotH;
+
+        let barsSvg = '';
+        months.forEach(function (m, idx) {
+          const x = padL + idx * (barW + gap) + gap / 2;
+          const totalH = (m.total / maxVal) * plotH;
+          const fixH = (m.fixedTotal / maxVal) * plotH;
+          const varH = Math.max(0, totalH - fixH);
+          const fixY = padT + plotH - fixH;
+          const varY = fixY - varH;
+          const topY = Math.min(varY, fixY);
+
+          barsSvg +=
+            '<g class="bar-tap-group" data-idx="' + idx + '" style="cursor:pointer;">' +
+              '<rect x="' + x + '" y="' + fixY.toFixed(1) + '" width="' + barW + '" height="' + fixH.toFixed(1) + '" rx="3" fill="#94a3b8"></rect>' +
+              '<rect x="' + x + '" y="' + varY.toFixed(1) + '" width="' + barW + '" height="' + varH.toFixed(1) + '" rx="3" fill="#2563eb"></rect>' +
+              '<text x="' + (x + barW / 2) + '" y="' + Math.max(12, topY - 5).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#1e293b" font-weight="700">' + formatCompactYen(m.total) + '</text>' +
+              '<text x="' + (x + barW / 2) + '" y="' + (padT + plotH + 16) + '" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">' + m.month.slice(2) + '</text>' +
+            '</g>';
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'chart-wrap';
+        wrap.innerHTML =
+          '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '">' +
+            '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (svgW - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" stroke-width="1"></line>' +
+            barsSvg +
+            '<line x1="' + padL + '" y1="' + avgY.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + avgY.toFixed(1) + '" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4"></line>' +
+          '</svg>';
+
+        wrap.addEventListener('click', function (e) {
+          const g = e.target.closest('.bar-tap-group');
+          if (!g) return;
+          const m = months[Number(g.getAttribute('data-idx'))];
+          if (!m) return;
+          focusBanner.textContent =
+            m.month + '：総合計 ' + formatYen(m.total) +
+            '（変動費 ' + formatYen(m.variableTotal) + ' / 固定費 ' + formatYen(m.fixedTotal) + '）';
+          focusBanner.classList.remove('hidden');
+        });
+
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        legend.innerHTML =
+          '<span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>変動費</span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#94a3b8;"></span>固定費・公共費</span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>月平均 (' + formatYen(avgVal) + ')</span>';
+
+        card.appendChild(wrap);
+        card.appendChild(legend);
+        return card;
+      }
+
+      function renderCategoryTrendCard(months, varCats, fixCats) {
+        const allCats = varCats.map(function (c) { return { name: c, type: 'variable' }; })
+          .concat(fixCats.map(function (c) { return { name: c, type: 'fixed' }; }));
+
+        if (allCats.length === 0) return null;
+
+        if (!state.selectedChartCategory || !allCats.some(function (c) { return c.name === state.selectedChartCategory; })) {
+          state.selectedChartCategory = allCats[0].name;
+        }
+        const activeCat = allCats.find(function (c) { return c.name === state.selectedChartCategory; }) || allCats[0];
+
+        const card = document.createElement('section');
+        card.className = 'card';
+
+        const head = document.createElement('div');
+        head.className = 'card-title';
+        head.innerHTML = '<span>項目別の月推移</span>';
+
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:auto;font-size:13px;padding:5px 10px;border-radius:8px;';
+        allCats.forEach(function (c) {
+          const opt = document.createElement('option');
+          opt.value = c.name;
+          opt.textContent = c.name + (c.type === 'fixed' ? '（固定）' : '');
+          if (c.name === activeCat.name) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', function (e) {
+          state.selectedChartCategory = e.target.value;
+          renderMonthlySummary();
+        });
+        head.appendChild(sel);
+        card.appendChild(head);
+
+        const vals = months.map(function (m) {
+          return activeCat.type === 'fixed'
+            ? (Number(m.fixed[activeCat.name]) || 0)
+            : (Number(m.variable[activeCat.name]) || 0);
+        });
+        const maxVal = Math.max(1, Math.max.apply(null, vals));
+        const sumVal = vals.reduce(function (a, v) { return a + v; }, 0);
+        const avgVal = Math.round(sumVal / vals.length);
+
+        const barW = 34;
+        const gap = 16;
+        const padL = 16;
+        const padR = 16;
+        const padT = 24;
+        const padB = 34;
+        const plotH = 135;
+        const svgW = Math.max(320, padL + padR + months.length * (barW + gap));
+        const svgH = padT + plotH + padB;
+        const avgY = padT + plotH - (avgVal / maxVal) * plotH;
+        const barColor = activeCat.type === 'fixed' ? '#64748b' : '#10b981';
+
+        let barsSvg = '';
+        months.forEach(function (m, idx) {
+          const v = vals[idx];
+          const x = padL + idx * (barW + gap) + gap / 2;
+          const h = (v / maxVal) * plotH;
+          const y = padT + plotH - h;
+          barsSvg +=
+            '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + h.toFixed(1) + '" rx="3" fill="' + barColor + '"></rect>' +
+            '<text x="' + (x + barW / 2) + '" y="' + Math.max(12, y - 5).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#1e293b" font-weight="700">' + formatCompactYen(v) + '</text>' +
+            '<text x="' + (x + barW / 2) + '" y="' + (padT + plotH + 16) + '" text-anchor="middle" font-size="10" fill="#64748b" font-weight="600">' + m.month.slice(2) + '</text>';
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'chart-wrap';
+        wrap.innerHTML =
+          '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '">' +
+            '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (svgW - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" stroke-width="1"></line>' +
+            barsSvg +
+            '<line x1="' + padL + '" y1="' + avgY.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + avgY.toFixed(1) + '" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4"></line>' +
+          '</svg>';
+
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        legend.innerHTML =
+          '<span class="legend-item">合計: <strong>' + formatYen(sumVal) + '</strong></span>' +
+          '<span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>月平均: <strong>' + formatYen(avgVal) + '</strong></span>';
+
+        card.appendChild(wrap);
+        card.appendChild(legend);
+        return card;
+      }
+
       function renderMonthlySummary() {
         const data = state.summaryData;
         el.summaryResult.innerHTML = '';
@@ -1734,6 +2101,17 @@
               '<div class="kpi-box"><span class="kpi-label">固定費・公共費</span><span class="kpi-val">' + formatYen(m.fixedTotal) + '</span></div>' +
             '</div>';
           el.summaryResult.appendChild(kpiCard);
+          el.summaryResult.appendChild(createViewModeSwitcher());
+
+          if (state.summaryViewMode === 'chart') {
+            el.summaryResult.appendChild(
+              renderSingleMonthDonutCard('変動費の内訳グラフ', m.variable, varCats, m.variableTotal)
+            );
+            el.summaryResult.appendChild(
+              renderSingleMonthDonutCard('固定費・公共費の内訳グラフ', m.fixed, fixCats, m.fixedTotal)
+            );
+            return;
+          }
 
           // Variable categories bar card
           const varCard = document.createElement('section');
@@ -1804,6 +2182,14 @@
             '<div class="kpi-box"><span class="kpi-label">対象月数</span><span class="kpi-val">' + months.length + 'ヶ月</span></div>' +
           '</div>';
         el.summaryResult.appendChild(kpiCard);
+        el.summaryResult.appendChild(createViewModeSwitcher());
+
+        if (state.summaryViewMode === 'chart') {
+          el.summaryResult.appendChild(renderStackedBarChartCard(months));
+          const trendCard = renderCategoryTrendCard(months, varCats, fixCats);
+          if (trendCard) el.summaryResult.appendChild(trendCard);
+          return;
+        }
 
         const tblCard = document.createElement('section');
         tblCard.className = 'card';
