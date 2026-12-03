@@ -656,6 +656,220 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+
+    /* Main Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      min-height: 40px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Summary View */
+    .range-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .kpi-box.primary {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi-box.primary .kpi-val {
+      color: var(--primary);
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .bar-name {
+      font-weight: 600;
+    }
+
+    .bar-amt {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .bar-fill.fixed {
+      background: #64748b;
+    }
+
+    /* Multi-month sticky table */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cmp-table th,
+    .cmp-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .cmp-table th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cmp-table th:first-child,
+    .cmp-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      text-align: left;
+      background: #fff;
+      font-weight: 600;
+      border-right: 1px solid var(--border);
+    }
+
+    .cmp-table th:first-child {
+      background: var(--surface-alt);
+      z-index: 3;
+    }
+
+    .cmp-table tr.row-total td {
+      background: var(--primary-soft);
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .cmp-table tr.row-total td:first-child {
+      background: var(--primary-soft);
+    }
+
+    .cmp-table tr.row-sub td {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .cmp-table tr.row-sub td:first-child {
+      background: var(--surface-alt);
+    }
+
+    .cmp-table td.col-agg {
+      background: #fafbfc;
+      font-weight: 700;
+    }
+
+    .cmp-table tr.row-total td.col-agg {
+      background: #dbeafe;
+    }
   </style>
 </head>
 <body>
@@ -691,7 +905,15 @@
   <main class="container hidden" id="mainApp">
     <div id="globalAlert" class="hidden"></div>
 
-    <!-- Step 1: Receipt Capture -->
+    <!-- Main Tab Switcher -->
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" id="tabRegister">🧾 レシート登録</button>
+      <button type="button" class="tab-btn" id="tabSummary">📊 月別集計</button>
+    </div>
+
+    <!-- ===== Register View ===== -->
+    <div id="registerView">
+      <!-- Step 1: Receipt Capture -->
     <section class="card">
       <div class="card-title">
         <span>1. レシート撮影・選択</span>
@@ -765,6 +987,35 @@
       <div id="groupsList"></div>
       <button type="button" class="btn btn-secondary" id="btnAddGroup">＋ 項目グループを追加（手入力）</button>
     </section>
+    </div><!-- /#registerView -->
+
+    <!-- ===== Summary View ===== -->
+    <div id="summaryView" class="hidden">
+      <section class="card">
+        <div class="card-title">
+          <span>集計する期間を選択</span>
+          <span style="font-size:11px;font-weight:500;">最大 24 ヶ月比較可</span>
+        </div>
+
+        <div class="preset-row" id="summaryPresets">
+          <button type="button" class="preset-btn" data-preset="this">今月</button>
+          <button type="button" class="preset-btn" data-preset="prev">先月</button>
+          <button type="button" class="preset-btn" data-preset="3m">直近3ヶ月</button>
+          <button type="button" class="preset-btn" data-preset="6m">直近6ヶ月</button>
+          <button type="button" class="preset-btn" data-preset="year">今年</button>
+        </div>
+
+        <div class="range-grid">
+          <select id="fromMonthSelect" aria-label="開始月"></select>
+          <span style="color:var(--text-muted);font-weight:700;">〜</span>
+          <select id="toMonthSelect" aria-label="終了月"></select>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnLoadSummary">📊 集計を表示</button>
+      </section>
+
+      <div id="summaryResult"></div>
+    </div>
   </main>
 
   <!-- Sticky Submit Footer -->
@@ -816,9 +1067,11 @@
       const state = {
         gasUrl: localStorage.getItem(STORAGE_GAS_URL) || '',
         passcode: '',
+        activeTab: 'register',
         payers: [],
         categories: [],
         models: ['gemini-4-hydrogen', 'gemini-3.8-flash'],
+        availableMonths: [],
         defaultPayer: localStorage.getItem(STORAGE_DEFAULT_PAYER) || '',
         selectedModel: localStorage.getItem(STORAGE_MODEL) || 'gemini-4-hydrogen',
         imageBase64: '',
@@ -827,6 +1080,8 @@
         storeName: '',
         aiNote: '',
         groups: [],
+        summaryData: null,
+        showFixedInSummary: false,
       };
 
       const el = {
@@ -839,6 +1094,15 @@
         btnLock: document.getElementById('btnLock'),
         mainApp: document.getElementById('mainApp'),
         globalAlert: document.getElementById('globalAlert'),
+        tabRegister: document.getElementById('tabRegister'),
+        tabSummary: document.getElementById('tabSummary'),
+        registerView: document.getElementById('registerView'),
+        summaryView: document.getElementById('summaryView'),
+        summaryPresets: document.getElementById('summaryPresets'),
+        fromMonthSelect: document.getElementById('fromMonthSelect'),
+        toMonthSelect: document.getElementById('toMonthSelect'),
+        btnLoadSummary: document.getElementById('btnLoadSummary'),
+        summaryResult: document.getElementById('summaryResult'),
         cameraInput: document.getElementById('cameraInput'),
         galleryInput: document.getElementById('galleryInput'),
         btnCamera: document.getElementById('btnCamera'),
@@ -1035,6 +1299,273 @@
           btn.textContent = p;
           el.bulkPayerBtns.appendChild(btn);
         });
+
+        // 利用可能な年月シート一覧を集計プルダウンへ反映
+        if (cfg && Array.isArray(cfg.availableMonths) && cfg.availableMonths.length > 0) {
+          state.availableMonths = cfg.availableMonths;
+        } else {
+          state.availableMonths = [todayYmd().slice(0, 7)];
+        }
+        populateMonthSelects();
+      }
+
+      function populateMonthSelects() {
+        const curYm = todayYmd().slice(0, 7);
+        const defaultYm =
+          state.availableMonths.indexOf(curYm) >= 0
+            ? curYm
+            : state.availableMonths[0] || curYm;
+
+        [el.fromMonthSelect, el.toMonthSelect].forEach(function (sel) {
+          sel.innerHTML = '';
+          state.availableMonths.forEach(function (ym) {
+            const opt = document.createElement('option');
+            opt.value = ym;
+            opt.textContent = ym;
+            if (ym === defaultYm) opt.selected = true;
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isReg = tab === 'register';
+        el.tabRegister.classList.toggle('active', isReg);
+        el.tabSummary.classList.toggle('active', !isReg);
+        el.registerView.classList.toggle('hidden', !isReg);
+        el.summaryView.classList.toggle('hidden', isReg);
+        showAlert('', '');
+        updateSummaryAndFooter();
+        if (!isReg && !state.summaryData) {
+          loadMonthlySummary();
+        }
+      }
+
+      function applySummaryPreset(preset) {
+        const months = state.availableMonths;
+        if (!months || months.length === 0) return;
+        const curYm = todayYmd().slice(0, 7);
+        const curIdx = months.indexOf(curYm) >= 0 ? months.indexOf(curYm) : 0;
+
+        let fromYm = months[curIdx];
+        let toYm = months[curIdx];
+
+        if (preset === 'prev') {
+          const prevIdx = Math.min(curIdx + 1, months.length - 1);
+          fromYm = months[prevIdx];
+          toYm = months[prevIdx];
+        } else if (preset === '3m') {
+          const startIdx = Math.min(curIdx + 2, months.length - 1);
+          fromYm = months[startIdx];
+          toYm = months[curIdx];
+        } else if (preset === '6m') {
+          const startIdx = Math.min(curIdx + 5, months.length - 1);
+          fromYm = months[startIdx];
+          toYm = months[curIdx];
+        } else if (preset === 'year') {
+          const curYear = months[curIdx].slice(0, 4);
+          const sameYear = months.filter(function (m) { return m.indexOf(curYear + '-') === 0; });
+          if (sameYear.length > 0) {
+            fromYm = sameYear[sameYear.length - 1];
+            toYm = sameYear[0];
+          }
+        }
+
+        el.fromMonthSelect.value = fromYm;
+        el.toMonthSelect.value = toYm;
+        loadMonthlySummary();
+      }
+
+      function loadMonthlySummary() {
+        const fromYm = el.fromMonthSelect.value;
+        const toYm = el.toMonthSelect.value;
+        if (!fromYm || !toYm) return;
+
+        showAlert('', '');
+        setLoading(true, '月別集計を読み込んでいます...');
+        callGasApi(
+          state.gasUrl,
+          {
+            action: 'summary',
+            passcode: state.passcode,
+            fromYm: fromYm,
+            toYm: toYm,
+          },
+          30000
+        )
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || '集計の取得に失敗しました。');
+              return;
+            }
+            state.summaryData = res.data;
+            renderMonthlySummary();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', '集計通信エラー: ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      function renderMonthlySummary() {
+        const data = state.summaryData;
+        el.summaryResult.innerHTML = '';
+        if (!data || !Array.isArray(data.months) || data.months.length === 0) return;
+
+        const months = data.months;
+        const varCats = data.variableCategories || [];
+        const fixCats = data.fixedCategories || [];
+
+        if (months.length === 1) {
+          const m = months[0];
+
+          // KPI card
+          const kpiCard = document.createElement('section');
+          kpiCard.className = 'card';
+          kpiCard.innerHTML =
+            '<div class="card-title"><span>' + m.month + ' のサマリー</span></div>' +
+            '<div class="kpi-grid">' +
+              '<div class="kpi-box primary"><span class="kpi-label">総合計</span><span class="kpi-val">' + formatYen(m.total) + '</span></div>' +
+              '<div class="kpi-box"><span class="kpi-label">変動費計</span><span class="kpi-val">' + formatYen(m.variableTotal) + '</span></div>' +
+              '<div class="kpi-box"><span class="kpi-label">固定費・公共費</span><span class="kpi-val">' + formatYen(m.fixedTotal) + '</span></div>' +
+            '</div>';
+          el.summaryResult.appendChild(kpiCard);
+
+          // Variable categories bar card
+          const varCard = document.createElement('section');
+          varCard.className = 'card';
+          varCard.innerHTML = '<div class="card-title"><span>項目別合計（変動費）</span><span>' + formatYen(m.variableTotal) + '</span></div>';
+          const sortedVar = varCats
+            .map(function (c) { return { name: c, amt: Number(m.variable[c]) || 0 }; })
+            .sort(function (a, b) { return b.amt - a.amt; });
+          const maxVar = Math.max(1, sortedVar.length > 0 ? sortedVar[0].amt : 1);
+
+          sortedVar.forEach(function (item) {
+            const pct = Math.max(0, Math.min(100, Math.round((item.amt / maxVar) * 100)));
+            const row = document.createElement('div');
+            row.className = 'bar-row';
+            row.innerHTML =
+              '<div class="bar-meta"><span class="bar-name">' + item.name + '</span><span class="bar-amt">' + formatYen(item.amt) + '</span></div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>';
+            varCard.appendChild(row);
+          });
+          el.summaryResult.appendChild(varCard);
+
+          // Fixed categories collapsible card
+          const fixCard = document.createElement('section');
+          fixCard.className = 'card';
+          const fixHead = document.createElement('div');
+          fixHead.className = 'card-title';
+          fixHead.style.marginBottom = state.showFixedInSummary ? '12px' : '0';
+          fixHead.style.cursor = 'pointer';
+          fixHead.innerHTML =
+            '<span>' + (state.showFixedInSummary ? '▼' : '▶') + ' 固定費・公共費の内訳</span>' +
+            '<span>' + formatYen(m.fixedTotal) + '</span>';
+          fixHead.addEventListener('click', function () {
+            state.showFixedInSummary = !state.showFixedInSummary;
+            renderMonthlySummary();
+          });
+          fixCard.appendChild(fixHead);
+
+          if (state.showFixedInSummary) {
+            const sortedFix = fixCats
+              .map(function (c) { return { name: c, amt: Number(m.fixed[c]) || 0 }; })
+              .sort(function (a, b) { return b.amt - a.amt; });
+            const maxFix = Math.max(1, sortedFix.length > 0 ? sortedFix[0].amt : 1);
+            sortedFix.forEach(function (item) {
+              const pct = Math.max(0, Math.min(100, Math.round((item.amt / maxFix) * 100)));
+              const row = document.createElement('div');
+              row.className = 'bar-row';
+              row.innerHTML =
+                '<div class="bar-meta"><span class="bar-name">' + item.name + '</span><span class="bar-amt">' + formatYen(item.amt) + '</span></div>' +
+                '<div class="bar-track"><div class="bar-fill fixed" style="width:' + pct + '%;"></div></div>';
+              fixCard.appendChild(row);
+            });
+          }
+          el.summaryResult.appendChild(fixCard);
+          return;
+        }
+
+        // ===== Multi-month comparison view =====
+        const grandTotal = months.reduce(function (a, m) { return a + m.total; }, 0);
+        const avgTotal = Math.round(grandTotal / months.length);
+
+        const kpiCard = document.createElement('section');
+        kpiCard.className = 'card';
+        kpiCard.innerHTML =
+          '<div class="card-title"><span>' + months[0].month + ' 〜 ' + months[months.length - 1].month + '</span><span>' + months.length + 'ヶ月比較</span></div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-box primary"><span class="kpi-label">期間総合計</span><span class="kpi-val">' + formatYen(grandTotal) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">月平均</span><span class="kpi-val">' + formatYen(avgTotal) + '</span></div>' +
+            '<div class="kpi-box"><span class="kpi-label">対象月数</span><span class="kpi-val">' + months.length + 'ヶ月</span></div>' +
+          '</div>';
+        el.summaryResult.appendChild(kpiCard);
+
+        const tblCard = document.createElement('section');
+        tblCard.className = 'card';
+        const tblHead = document.createElement('div');
+        tblHead.className = 'card-title';
+        tblHead.innerHTML = '<span>月別比較表（横にスクロール可）</span>';
+        const toggleFixBtn = document.createElement('button');
+        toggleFixBtn.type = 'button';
+        toggleFixBtn.className = 'btn btn-secondary btn-sm';
+        toggleFixBtn.textContent = state.showFixedInSummary ? '固定費を隠す' : '固定費も表示';
+        toggleFixBtn.addEventListener('click', function () {
+          state.showFixedInSummary = !state.showFixedInSummary;
+          renderMonthlySummary();
+        });
+        tblHead.appendChild(toggleFixBtn);
+        tblCard.appendChild(tblHead);
+
+        const scrollWrap = document.createElement('div');
+        scrollWrap.className = 'table-scroll';
+
+        const table = document.createElement('table');
+        table.className = 'cmp-table';
+
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        hr.innerHTML =
+          '<th>項目</th>' +
+          months.map(function (m) { return '<th>' + m.month.slice(2) + '</th>'; }).join('') +
+          '<th>合計</th><th>月平均</th>';
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+
+        function addCompareRow(label, vals, rowClass) {
+          const tr = document.createElement('tr');
+          if (rowClass) tr.className = rowClass;
+          const rowSum = vals.reduce(function (a, v) { return a + v; }, 0);
+          const rowAvg = Math.round(rowSum / vals.length);
+          tr.innerHTML =
+            '<td>' + label + '</td>' +
+            vals.map(function (v) { return '<td>' + formatYen(v) + '</td>'; }).join('') +
+            '<td class="col-agg">' + formatYen(rowSum) + '</td>' +
+            '<td class="col-agg">' + formatYen(rowAvg) + '</td>';
+          tbody.appendChild(tr);
+        }
+
+        addCompareRow('総合計', months.map(function (m) { return m.total; }), 'row-total');
+        addCompareRow('変動費計', months.map(function (m) { return m.variableTotal; }), 'row-sub');
+        varCats.forEach(function (cat) {
+          addCompareRow(cat, months.map(function (m) { return Number(m.variable[cat]) || 0; }), '');
+        });
+
+        addCompareRow('固定費・公共費計', months.map(function (m) { return m.fixedTotal; }), 'row-sub');
+        if (state.showFixedInSummary) {
+          fixCats.forEach(function (cat) {
+            addCompareRow(cat, months.map(function (m) { return Number(m.fixed[cat]) || 0; }), '');
+          });
+        }
+
+        table.appendChild(tbody);
+        scrollWrap.appendChild(table);
+        tblCard.appendChild(scrollWrap);
+        el.summaryResult.appendChild(tblCard);
       }
 
       function openMainApp() {
@@ -1314,7 +1845,7 @@
           el.aiNote.classList.add('hidden');
         }
 
-        if (groupCount > 0) {
+        if (groupCount > 0 && state.activeTab === 'register') {
           el.stickyFooter.classList.remove('hidden');
           el.btnSubmit.textContent = 'スプレッドシートに登録（' + groupCount + '項目・' + formatYen(sum) + '）';
         } else {
@@ -1667,6 +2198,14 @@
               'へ登録しました！' +
               createdNote;
             state.groups = [];
+            state.summaryData = null;
+            if (Array.isArray(res.createdSheets) && res.createdSheets.length > 0) {
+              res.createdSheets.forEach(function (ym) {
+                if (state.availableMonths.indexOf(ym) < 0) state.availableMonths.push(ym);
+              });
+              state.availableMonths.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+              populateMonthSelects();
+            }
             state.receiptTotal = null;
             state.storeName = '';
             state.aiNote = '';
@@ -1693,6 +2232,22 @@
       });
 
       el.btnLock.addEventListener('click', lockApp);
+
+      el.tabRegister.addEventListener('click', function () {
+        switchTab('register');
+      });
+
+      el.tabSummary.addEventListener('click', function () {
+        switchTab('summary');
+      });
+
+      el.summaryPresets.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-preset]');
+        if (!btn) return;
+        applySummaryPreset(btn.getAttribute('data-preset'));
+      });
+
+      el.btnLoadSummary.addEventListener('click', loadMonthlySummary);
 
       el.btnCamera.addEventListener('click', function () {
         el.cameraInput.value = '';
