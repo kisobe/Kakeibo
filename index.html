@@ -1646,19 +1646,31 @@
           fromYm = months[nextFrom];
           toYm = months[nextTo];
         } else if (preset === '3m') {
-          const startIdx = Math.min(curIdx + 2, months.length - 1);
-          fromYm = months[startIdx];
-          toYm = months[curIdx];
+          const completed = months.filter(function (m) { return m < curYm; });
+          if (completed.length > 0) {
+            toYm = completed[0];
+            fromYm = completed[Math.min(2, completed.length - 1)];
+          }
         } else if (preset === '6m') {
-          const startIdx = Math.min(curIdx + 5, months.length - 1);
-          fromYm = months[startIdx];
-          toYm = months[curIdx];
+          const completed = months.filter(function (m) { return m < curYm; });
+          if (completed.length > 0) {
+            toYm = completed[0];
+            fromYm = completed[Math.min(5, completed.length - 1)];
+          }
         } else if (preset === 'year') {
-          const curYear = months[curIdx].slice(0, 4);
-          const sameYear = months.filter(function (m) { return m.indexOf(curYear + '-') === 0; });
-          if (sameYear.length > 0) {
-            fromYm = sameYear[sameYear.length - 1];
-            toYm = sameYear[0];
+          const curYear = curYm.slice(0, 4);
+          const completedThisYear = months.filter(function (m) {
+            return m < curYm && m.indexOf(curYear + '-') === 0;
+          });
+          if (completedThisYear.length > 0) {
+            fromYm = completedThisYear[completedThisYear.length - 1];
+            toYm = completedThisYear[0];
+          } else {
+            const sameYear = months.filter(function (m) { return m.indexOf(curYear + '-') === 0; });
+            if (sameYear.length > 0) {
+              fromYm = sameYear[sameYear.length - 1];
+              toYm = sameYear[0];
+            }
           }
         }
 
