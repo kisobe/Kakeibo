@@ -660,8 +660,8 @@
     /* Main Tabs */
     .tab-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
       background: #e2e8f0;
       padding: 4px;
       border-radius: 12px;
@@ -674,10 +674,69 @@
       border-radius: 9px;
       background: transparent;
       color: var(--text-muted);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
+    }
+
+    /* Utility View */
+    .util-section {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface-alt);
+      margin-bottom: 10px;
+    }
+
+    .util-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .util-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .util-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .util-status.new {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .unit-wrap {
+      position: relative;
+    }
+
+    .unit-wrap input {
+      padding-right: 42px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .unit-wrap span {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      pointer-events: none;
     }
 
     .tab-btn.active {
@@ -907,8 +966,9 @@
 
     <!-- Main Tab Switcher -->
     <div class="tab-bar">
-      <button type="button" class="tab-btn active" id="tabRegister">🧾 レシート登録</button>
-      <button type="button" class="tab-btn" id="tabSummary">📊 月別集計</button>
+      <button type="button" class="tab-btn active" id="tabRegister">🧾 登録</button>
+      <button type="button" class="tab-btn" id="tabUtility">💡 光熱費</button>
+      <button type="button" class="tab-btn" id="tabSummary">📊 集計</button>
     </div>
 
     <!-- ===== Register View ===== -->
@@ -988,6 +1048,101 @@
       <button type="button" class="btn btn-secondary" id="btnAddGroup">＋ 項目グループを追加（手入力）</button>
     </section>
     </div><!-- /#registerView -->
+
+    <!-- ===== Utility View ===== -->
+    <div id="utilityView" class="hidden">
+      <section class="card">
+        <div class="card-title">
+          <span>月別光熱費の登録</span>
+          <span class="util-status hidden" id="utilRowStatus"></span>
+        </div>
+
+        <div class="preset-row" id="utilMonthPresets">
+          <button type="button" class="preset-btn" data-offset="-2">先々月</button>
+          <button type="button" class="preset-btn" data-offset="-1">先月</button>
+          <button type="button" class="preset-btn" data-offset="0">今月</button>
+        </div>
+
+        <div class="field">
+          <label>対象年月</label>
+          <input type="month" id="utilMonthInput">
+        </div>
+
+        <div class="util-section">
+          <div class="util-section-title">
+            <span>⚡ 電気</span>
+          </div>
+          <div class="util-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label>金額</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="numeric" id="utilElecCost" placeholder="未入力">
+                <span>円</span>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>使用量</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="decimal" step="any" id="utilElecUsage" placeholder="未入力">
+                <span>kWh</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="util-section">
+          <div class="util-section-title">
+            <span>🔥 ガス</span>
+          </div>
+          <div class="util-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label>金額</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="numeric" id="utilGasCost" placeholder="未入力">
+                <span>円</span>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>使用量</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="decimal" step="any" id="utilGasUsage" placeholder="未入力">
+                <span>m³</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="util-section">
+          <div class="util-section-title">
+            <span>💧 水道</span>
+            <span style="font-size:11px;color:var(--text-muted);font-weight:500;">隔月請求</span>
+          </div>
+          <div class="util-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label>金額</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="numeric" id="utilWaterCost" placeholder="未入力">
+                <span>円</span>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>使用量</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="decimal" step="any" id="utilWaterUsage" placeholder="未入力">
+                <span>m³</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-box primary" style="margin:12px 0;">
+          <span class="kpi-label">光熱費合計（電気＋ガス＋水道）</span>
+          <span class="kpi-val" id="utilTotalPreview">¥0</span>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnSaveUtility">💡 月別光熱費へ保存</button>
+      </section>
+    </div>
 
     <!-- ===== Summary View ===== -->
     <div id="summaryView" class="hidden">
@@ -1095,9 +1250,22 @@
         mainApp: document.getElementById('mainApp'),
         globalAlert: document.getElementById('globalAlert'),
         tabRegister: document.getElementById('tabRegister'),
+        tabUtility: document.getElementById('tabUtility'),
         tabSummary: document.getElementById('tabSummary'),
         registerView: document.getElementById('registerView'),
+        utilityView: document.getElementById('utilityView'),
         summaryView: document.getElementById('summaryView'),
+        utilMonthPresets: document.getElementById('utilMonthPresets'),
+        utilMonthInput: document.getElementById('utilMonthInput'),
+        utilRowStatus: document.getElementById('utilRowStatus'),
+        utilElecCost: document.getElementById('utilElecCost'),
+        utilElecUsage: document.getElementById('utilElecUsage'),
+        utilGasCost: document.getElementById('utilGasCost'),
+        utilGasUsage: document.getElementById('utilGasUsage'),
+        utilWaterCost: document.getElementById('utilWaterCost'),
+        utilWaterUsage: document.getElementById('utilWaterUsage'),
+        utilTotalPreview: document.getElementById('utilTotalPreview'),
+        btnSaveUtility: document.getElementById('btnSaveUtility'),
         summaryPresets: document.getElementById('summaryPresets'),
         fromMonthSelect: document.getElementById('fromMonthSelect'),
         toMonthSelect: document.getElementById('toMonthSelect'),
@@ -1331,15 +1499,128 @@
       function switchTab(tab) {
         state.activeTab = tab;
         const isReg = tab === 'register';
+        const isUtil = tab === 'utility';
+        const isSum = tab === 'summary';
         el.tabRegister.classList.toggle('active', isReg);
-        el.tabSummary.classList.toggle('active', !isReg);
+        el.tabUtility.classList.toggle('active', isUtil);
+        el.tabSummary.classList.toggle('active', isSum);
         el.registerView.classList.toggle('hidden', !isReg);
-        el.summaryView.classList.toggle('hidden', isReg);
+        el.utilityView.classList.toggle('hidden', !isUtil);
+        el.summaryView.classList.toggle('hidden', !isSum);
         showAlert('', '');
         updateSummaryAndFooter();
-        if (!isReg && !state.summaryData) {
+        if (isUtil) {
+          if (!el.utilMonthInput.value) {
+            el.utilMonthInput.value = todayYmd().slice(0, 7);
+          }
+          loadUtilityForMonth(el.utilMonthInput.value);
+        }
+        if (isSum && !state.summaryData) {
           loadMonthlySummary();
         }
+      }
+
+      function offsetYm(monthOffset) {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + monthOffset);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        return y + '-' + m;
+      }
+
+      function updateUtilityPreview() {
+        const total =
+          (Number(el.utilElecCost.value) || 0) +
+          (Number(el.utilGasCost.value) || 0) +
+          (Number(el.utilWaterCost.value) || 0);
+        el.utilTotalPreview.textContent = formatYen(Math.round(total));
+      }
+
+      function loadUtilityForMonth(ym) {
+        if (!ym) return;
+        showAlert('', '');
+        setLoading(true, ym + ' の光熱費を読み込んでいます...');
+        callGasApi(
+          state.gasUrl,
+          { action: 'getUtility', passcode: state.passcode, ym: ym },
+          20000
+        )
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || '光熱費データの取得に失敗しました。');
+              return;
+            }
+            const d = res.data;
+            el.utilElecCost.value = d.electricityCost === '' ? '' : d.electricityCost;
+            el.utilElecUsage.value = d.electricityUsage === '' ? '' : d.electricityUsage;
+            el.utilGasCost.value = d.gasCost === '' ? '' : d.gasCost;
+            el.utilGasUsage.value = d.gasUsage === '' ? '' : d.gasUsage;
+            el.utilWaterCost.value = d.waterCost === '' ? '' : d.waterCost;
+            el.utilWaterUsage.value = d.waterUsage === '' ? '' : d.waterUsage;
+
+            el.utilRowStatus.classList.remove('hidden', 'new');
+            if (d.exists) {
+              el.utilRowStatus.textContent = '既存行（' + d.rowNumber + '行目）';
+            } else {
+              el.utilRowStatus.textContent = '未作成（保存時に行追加）';
+              el.utilRowStatus.classList.add('new');
+            }
+            updateUtilityPreview();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', '光熱費取得エラー: ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      function saveUtilityForm() {
+        const ym = el.utilMonthInput.value;
+        if (!ym) {
+          showAlert('error', '対象年月を選択してください。');
+          return;
+        }
+        showAlert('', '');
+        setLoading(true, '月別光熱費へ保存中...');
+        callGasApi(
+          state.gasUrl,
+          {
+            action: 'saveUtility',
+            passcode: state.passcode,
+            data: {
+              ym: ym,
+              electricityCost: el.utilElecCost.value,
+              electricityUsage: el.utilElecUsage.value,
+              gasCost: el.utilGasCost.value,
+              gasUsage: el.utilGasUsage.value,
+              waterCost: el.utilWaterCost.value,
+              waterUsage: el.utilWaterUsage.value,
+            },
+          },
+          25000
+        )
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || '光熱費の保存に失敗しました。');
+              return;
+            }
+            const d = res.data;
+            state.summaryData = null;
+            el.utilRowStatus.classList.remove('hidden', 'new');
+            el.utilRowStatus.textContent = '既存行（' + d.rowNumber + '行目）';
+            const syncNote = d.syncedMonthlySheet ? '／「' + d.ym + '」シートの参照も同期しました' : '';
+            const rowNote = d.createdRow ? '（新規行を作成）' : '';
+            showAlert(
+              'success',
+              '✅ ' + d.ym + ' の光熱費（合計 ' + formatYen(d.totalCost) + '）を保存しました' + rowNote + syncNote
+            );
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showAlert('error', '光熱費保存エラー: ' + (err && err.message ? err.message : err));
+          });
       }
 
       function applySummaryPreset(preset) {
@@ -2237,9 +2518,31 @@
         switchTab('register');
       });
 
+      el.tabUtility.addEventListener('click', function () {
+        switchTab('utility');
+      });
+
       el.tabSummary.addEventListener('click', function () {
         switchTab('summary');
       });
+
+      el.utilMonthPresets.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-offset]');
+        if (!btn) return;
+        const ym = offsetYm(Number(btn.getAttribute('data-offset')) || 0);
+        el.utilMonthInput.value = ym;
+        loadUtilityForMonth(ym);
+      });
+
+      el.utilMonthInput.addEventListener('change', function (e) {
+        if (e.target.value) loadUtilityForMonth(e.target.value);
+      });
+
+      [el.utilElecCost, el.utilGasCost, el.utilWaterCost].forEach(function (inp) {
+        inp.addEventListener('input', updateUtilityPreview);
+      });
+
+      el.btnSaveUtility.addEventListener('click', saveUtilityForm);
 
       el.summaryPresets.addEventListener('click', function (e) {
         const btn = e.target.closest('button[data-preset]');
