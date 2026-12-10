@@ -1118,6 +1118,86 @@
       color: var(--text-muted);
       font-size: 11px;
     }
+
+    /* AI Consult Card */
+    .consult-card {
+      margin-top: 14px;
+    }
+
+    .consult-chat {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .chat-bubble {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .chat-bubble.user {
+      background: var(--primary);
+      color: #fff;
+      align-self: flex-end;
+      max-width: 88%;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-bubble.model {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      align-self: flex-start;
+      width: 100%;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-bubble.model p {
+      margin: 0 0 6px;
+    }
+
+    .chat-bubble.model p:last-child {
+      margin-bottom: 0;
+    }
+
+    .chat-bubble.model ul {
+      margin: 4px 0 6px;
+      padding-left: 18px;
+    }
+
+    .chat-bubble.model li {
+      margin-bottom: 3px;
+    }
+
+    .consult-input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .consult-textarea {
+      width: 100%;
+      min-height: 66px;
+      font-size: 15px;
+      font-family: inherit;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+    }
+
+    .consult-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
   </style>
 </head>
 <body>
@@ -1415,6 +1495,31 @@
       </section>
 
       <div id="summaryResult"></div>
+
+      <!-- AI Household Spending Consultation -->
+      <section class="card consult-card hidden" id="consultCard">
+        <div class="card-title">
+          <span>🤖 AI 家計相談</span>
+          <button type="button" class="btn-ghost hidden" id="btnConsultReset">会話をリセット</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;" id="consultPeriodHint">
+          表示中の期間の数値集計（明細テキストなし）をもとに Gemini がアドバイスします。
+        </div>
+
+        <div class="preset-row" id="consultPresets">
+          <button type="button" class="quick-tpl-btn" data-q="この期間の支出傾向と、無理なく改善できそうなポイントを3つ教えて">全体の傾向と改善点</button>
+          <button type="button" class="quick-tpl-btn" data-q="特に増えている項目や、波が大きい項目を分析して">増えた項目の分析</button>
+          <button type="button" class="quick-tpl-btn" data-q="食費・外食・日用品のバランスはどう？適正水準の目安も教えて">食費・日用品バランス</button>
+          <button type="button" class="quick-tpl-btn" data-q="固定費・公共費で見直し余地がありそうな点は？">固定費の見直し</button>
+        </div>
+
+        <div class="consult-chat hidden" id="consultChat"></div>
+
+        <div class="consult-input-row">
+          <textarea class="consult-textarea" id="consultInput" placeholder="例：月2万円くらい節約したい。どこから手をつけるのが現実的？"></textarea>
+          <button type="button" class="btn btn-primary" id="btnSendConsult">💬 AI に相談する</button>
+        </div>
+      </section>
       </div><!-- /#monthlySummaryPane -->
 
       <!-- Utility Summary Sub-view -->
@@ -1523,6 +1628,8 @@
         utilSummaryData: null,
         utilViewMode: 'table',
         utilUsageMetric: 'electricity',
+        consultHistory: [],
+        consultPeriodKey: '',
       };
 
       const el = {
@@ -1578,6 +1685,13 @@
         toMonthSelect: document.getElementById('toMonthSelect'),
         btnLoadSummary: document.getElementById('btnLoadSummary'),
         summaryResult: document.getElementById('summaryResult'),
+        consultCard: document.getElementById('consultCard'),
+        consultPeriodHint: document.getElementById('consultPeriodHint'),
+        btnConsultReset: document.getElementById('btnConsultReset'),
+        consultPresets: document.getElementById('consultPresets'),
+        consultChat: document.getElementById('consultChat'),
+        consultInput: document.getElementById('consultInput'),
+        btnSendConsult: document.getElementById('btnSendConsult'),
         cameraInput: document.getElementById('cameraInput'),
         galleryInput: document.getElementById('galleryInput'),
         btnCamera: document.getElementById('btnCamera'),
@@ -2487,6 +2601,117 @@
         loadMonthlySummary();
       }
 
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderSimpleMarkdown(text) {
+        const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+        let html = '';
+        let inList = false;
+        const formatInline = function (s) {
+          return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        };
+
+        lines.forEach(function (rawLine) {
+          const line = rawLine.trim();
+          if (!line) {
+            if (inList) { html += '</ul>'; inList = false; }
+            return;
+          }
+          if (/^[-*・]\s+/.test(line)) {
+            if (!inList) { html += '<ul>'; inList = true; }
+            html += '<li>' + formatInline(line.replace(/^[-*・]\s+/, '')) + '</li>';
+          } else if (/^#{1,4}\s+/.test(line)) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += '<p><strong>' + formatInline(line.replace(/^#{1,4}\s+/, '')) + '</strong></p>';
+          } else {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += '<p>' + formatInline(line) + '</p>';
+          }
+        });
+        if (inList) html += '</ul>';
+        return html;
+      }
+
+      function renderConsultChat() {
+        el.consultChat.innerHTML = '';
+        if (!state.consultHistory || state.consultHistory.length === 0) {
+          el.consultChat.classList.add('hidden');
+          el.btnConsultReset.classList.add('hidden');
+          return;
+        }
+        el.consultChat.classList.remove('hidden');
+        el.btnConsultReset.classList.remove('hidden');
+        state.consultHistory.forEach(function (msg) {
+          const div = document.createElement('div');
+          div.className = 'chat-bubble ' + (msg.role === 'model' ? 'model' : 'user');
+          if (msg.role === 'model') {
+            div.innerHTML = renderSimpleMarkdown(msg.text);
+          } else {
+            div.textContent = msg.text;
+          }
+          el.consultChat.appendChild(div);
+        });
+      }
+
+      function sendConsultQuestion(customQuestion) {
+        const data = state.summaryData;
+        if (!data) {
+          showAlert('error', '先に集計を表示してください。');
+          return;
+        }
+        const q = String(customQuestion !== undefined ? customQuestion : el.consultInput.value).trim();
+        if (!q) {
+          showAlert('error', '相談内容を入力するか、上の定型ボタンをタップしてください。');
+          return;
+        }
+
+        showAlert('', '');
+        const historySnapshot = state.consultHistory.slice(-12);
+        const reqId = ++activeRequestId;
+        setLoading(true, state.selectedModel + ' が家計データを分析中...', true);
+
+        callGasApi(
+          state.gasUrl,
+          {
+            action: 'consult',
+            passcode: state.passcode,
+            fromYm: data.fromYm,
+            toYm: data.toYm,
+            question: q,
+            history: historySnapshot,
+            selectedModel: state.selectedModel,
+          },
+          60000
+        )
+          .then(function (res) {
+            if (reqId !== activeRequestId) return;
+            setLoading(false);
+            if (!res || !res.ok) {
+              showAlert('error', (res && res.message) || 'AI 家計相談の取得に失敗しました。');
+              return;
+            }
+            state.consultHistory.push({ role: 'user', text: q });
+            state.consultHistory.push({ role: 'model', text: res.data.answer });
+            el.consultInput.value = '';
+            renderConsultChat();
+            el.consultChat.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          })
+          .catch(function (err) {
+            if (reqId !== activeRequestId) return;
+            setLoading(false);
+            const msg = err && err.name === 'AbortError'
+              ? 'AI 相談がタイムアウトしました（60秒）。もう一度お試しください。'
+              : 'AI 相談通信エラー: ' + (err && err.message ? err.message : err);
+            showAlert('error', msg);
+          });
+      }
+
       function loadMonthlySummary() {
         const fromYm = el.fromMonthSelect.value;
         const toYm = el.toMonthSelect.value;
@@ -2794,11 +3019,26 @@
       function renderMonthlySummary() {
         const data = state.summaryData;
         el.summaryResult.innerHTML = '';
-        if (!data || !Array.isArray(data.months) || data.months.length === 0) return;
+        if (!data || !Array.isArray(data.months) || data.months.length === 0) {
+          el.consultCard.classList.add('hidden');
+          return;
+        }
 
         const months = data.months;
         const varCats = data.variableCategories || [];
         const fixCats = data.fixedCategories || [];
+
+        // AI 家計相談カードを表示・期間変更時は会話履歴をリセット
+        const periodKey = data.fromYm + '|' + data.toYm;
+        if (state.consultPeriodKey !== periodKey) {
+          state.consultPeriodKey = periodKey;
+          state.consultHistory = [];
+        }
+        el.consultCard.classList.remove('hidden');
+        const pLabel = data.fromYm === data.toYm ? data.fromYm : data.fromYm + ' 〜 ' + data.toYm;
+        el.consultPeriodHint.textContent =
+          '対象：' + pLabel + '（' + months.length + 'ヶ月・数値集計のみ送信 / ' + state.selectedModel + '）';
+        renderConsultChat();
 
         if (months.length === 1) {
           const m = months[0];
@@ -3706,6 +3946,21 @@
       });
 
       el.btnLoadSummary.addEventListener('click', loadMonthlySummary);
+
+      el.consultPresets.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-q]');
+        if (!btn) return;
+        sendConsultQuestion(btn.getAttribute('data-q'));
+      });
+
+      el.btnSendConsult.addEventListener('click', function () {
+        sendConsultQuestion();
+      });
+
+      el.btnConsultReset.addEventListener('click', function () {
+        state.consultHistory = [];
+        renderConsultChat();
+      });
 
       el.btnCamera.addEventListener('click', function () {
         el.cameraInput.value = '';
