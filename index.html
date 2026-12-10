@@ -1345,13 +1345,22 @@
         <div class="util-section">
           <div class="util-section-title">
             <span>📱 携帯代</span>
-            <span style="font-size:11px;color:var(--text-muted);font-weight:500;">年月シート H9</span>
+            <span style="font-size:11px;color:var(--text-muted);font-weight:500;">年月シート H9（=A+B形式）</span>
           </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>金額</label>
-            <div class="unit-wrap">
-              <input type="number" inputmode="numeric" id="utilMobileCost" placeholder="未入力">
-              <span>円</span>
+          <div class="util-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label id="utilMobile1Label">携帯代 1</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="numeric" id="utilMobile1Cost" placeholder="未入力">
+                <span>円</span>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label id="utilMobile2Label">携帯代 2</label>
+              <div class="unit-wrap">
+                <input type="number" inputmode="numeric" id="utilMobile2Cost" placeholder="未入力">
+                <span>円</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1547,7 +1556,10 @@
         utilGasUsage: document.getElementById('utilGasUsage'),
         utilWaterCost: document.getElementById('utilWaterCost'),
         utilWaterUsage: document.getElementById('utilWaterUsage'),
-        utilMobileCost: document.getElementById('utilMobileCost'),
+        utilMobile1Label: document.getElementById('utilMobile1Label'),
+        utilMobile2Label: document.getElementById('utilMobile2Label'),
+        utilMobile1Cost: document.getElementById('utilMobile1Cost'),
+        utilMobile2Cost: document.getElementById('utilMobile2Cost'),
         utilTotalPreview: document.getElementById('utilTotalPreview'),
         utilMobilePreview: document.getElementById('utilMobilePreview'),
         btnSaveUtility: document.getElementById('btnSaveUtility'),
@@ -1763,6 +1775,10 @@
           el.bulkPayerBtns.appendChild(btn);
         });
 
+        // 携帯代ラベルを支払い者名（先頭2名）に設定
+        if (state.payers[0]) el.utilMobile1Label.textContent = state.payers[0];
+        if (state.payers[1]) el.utilMobile2Label.textContent = state.payers[1];
+
         // 利用可能な年月シート一覧を集計プルダウンへ反映
         if (cfg && Array.isArray(cfg.availableMonths) && cfg.availableMonths.length > 0) {
           state.availableMonths = cfg.availableMonths;
@@ -1965,8 +1981,9 @@
           (Number(el.utilGasCost.value) || 0) +
           (Number(el.utilWaterCost.value) || 0);
         el.utilTotalPreview.textContent = formatYen(Math.round(total));
-        const mobile = Number(el.utilMobileCost.value) || 0;
-        el.utilMobilePreview.textContent = formatYen(Math.round(mobile));
+        const m1 = Number(el.utilMobile1Cost.value) || 0;
+        const m2 = Number(el.utilMobile2Cost.value) || 0;
+        el.utilMobilePreview.textContent = formatYen(Math.round(m1 + m2));
       }
 
       function loadUtilityForMonth(ym) {
@@ -1991,7 +2008,8 @@
             el.utilGasUsage.value = d.gasUsage === '' ? '' : d.gasUsage;
             el.utilWaterCost.value = d.waterCost === '' ? '' : d.waterCost;
             el.utilWaterUsage.value = d.waterUsage === '' ? '' : d.waterUsage;
-            el.utilMobileCost.value = d.mobileCost === '' || typeof d.mobileCost === 'undefined' ? '' : d.mobileCost;
+            el.utilMobile1Cost.value = d.mobileCost1 === '' || typeof d.mobileCost1 === 'undefined' ? '' : d.mobileCost1;
+            el.utilMobile2Cost.value = d.mobileCost2 === '' || typeof d.mobileCost2 === 'undefined' ? '' : d.mobileCost2;
 
             el.utilRowStatus.classList.remove('hidden', 'new');
             if (d.exists) {
@@ -2029,7 +2047,8 @@
               gasUsage: el.utilGasUsage.value,
               waterCost: el.utilWaterCost.value,
               waterUsage: el.utilWaterUsage.value,
-              mobileCost: el.utilMobileCost.value,
+              mobileCost1: el.utilMobile1Cost.value,
+              mobileCost2: el.utilMobile2Cost.value,
             },
           },
           25000
@@ -2052,13 +2071,12 @@
             el.utilRowStatus.textContent = '既存行（' + d.rowNumber + '行目）';
             const syncNote = d.syncedMonthlySheet ? '／「' + d.ym + '」シートの参照・携帯代も反映' : '';
             const rowNote = d.createdRow ? '（新規行を作成）' : '';
-            const mobileNote = d.mobileCost !== '' && typeof d.mobileCost !== 'undefined'
-              ? '・携帯代 ' + formatYen(d.mobileCost)
-              : '';
+            const hasMobile = d.mobileTotal !== '' && typeof d.mobileTotal !== 'undefined';
+            const mobileNote = hasMobile ? '・携帯代 ' + formatYen(d.mobileTotal) : '';
             pushRecentHistory({
               time: nowShortStr(),
-              title: '💡 ' + d.ym + ' 光熱費' + (mobileNote ? '・携帯代' : ''),
-              amount: (Number(d.totalCost) || 0) + (Number(d.mobileCost) || 0),
+              title: '💡 ' + d.ym + ' 光熱費' + (hasMobile ? '・携帯代' : ''),
+              amount: (Number(d.totalCost) || 0) + (Number(d.mobileTotal) || 0),
               detail: '光熱費 ' + formatYen(d.totalCost) + mobileNote,
             });
             showAlert(
@@ -3661,7 +3679,7 @@
         if (e.target.value) loadUtilityForMonth(e.target.value);
       });
 
-      [el.utilElecCost, el.utilGasCost, el.utilWaterCost, el.utilMobileCost].forEach(function (inp) {
+      [el.utilElecCost, el.utilGasCost, el.utilWaterCost, el.utilMobile1Cost, el.utilMobile2Cost].forEach(function (inp) {
         inp.addEventListener('input', updateUtilityPreview);
       });
 
