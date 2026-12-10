@@ -7,7 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="家計簿登録">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>家計簿レシート登録</title>
   <style>
     :root {
@@ -1048,6 +1051,73 @@
       padding: 7px 10px;
       margin-bottom: 8px;
     }
+
+    /* Quick Templates & Recent History */
+    .quick-tpl-wrap {
+      margin: 12px 0 10px;
+    }
+
+    .quick-tpl-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .quick-tpl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-tpl-btn {
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: var(--primary-soft);
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .quick-tpl-btn:active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .history-card {
+      margin-top: 16px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .history-meta {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
   </style>
 </head>
 <body>
@@ -1093,7 +1163,7 @@
     <div id="registerView">
       <div class="sub-tab-bar">
         <button type="button" class="sub-tab-btn active" id="regSubReceipt">🧾 レシート・手入力</button>
-        <button type="button" class="sub-tab-btn" id="regSubUtility">💡 光熱費</button>
+        <button type="button" class="sub-tab-btn" id="regSubUtility">💡 光熱費・携帯代</button>
       </div>
 
       <div id="receiptPane">
@@ -1169,7 +1239,20 @@
     <!-- Step 3: Category Group Accordion Cards -->
     <section id="groupsSection">
       <div id="groupsList"></div>
+      <div class="quick-tpl-wrap hidden" id="quickTplWrap">
+        <span class="quick-tpl-label">⚡ よく使う手入力（1タップ追加）</span>
+        <div class="quick-tpl-row" id="quickTplRow"></div>
+      </div>
       <button type="button" class="btn btn-secondary" id="btnAddGroup">＋ 項目グループを追加（手入力）</button>
+    </section>
+
+    <!-- Local Recent History (Latest 5 on this device) -->
+    <section class="card history-card hidden" id="recentHistoryCard">
+      <div class="card-title" style="margin-bottom:8px;">
+        <span>🕒 このスマホの直近登録（最新5件）</span>
+        <button type="button" class="btn-ghost" id="btnClearHistory">クリア</button>
+      </div>
+      <div class="history-list" id="recentHistoryList"></div>
     </section>
       </div><!-- /#receiptPane -->
 
@@ -1177,7 +1260,7 @@
       <div id="utilInputPane" class="hidden">
       <section class="card">
         <div class="card-title">
-          <span>月別光熱費の登録</span>
+          <span>月別光熱費・携帯代の登録</span>
           <span class="util-status hidden" id="utilRowStatus"></span>
         </div>
 
@@ -1259,12 +1342,32 @@
           </div>
         </div>
 
-        <div class="kpi-box primary" style="margin:12px 0;">
-          <span class="kpi-label">光熱費合計（電気＋ガス＋水道）</span>
-          <span class="kpi-val" id="utilTotalPreview">¥0</span>
+        <div class="util-section">
+          <div class="util-section-title">
+            <span>📱 携帯代</span>
+            <span style="font-size:11px;color:var(--text-muted);font-weight:500;">年月シート H9</span>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>金額</label>
+            <div class="unit-wrap">
+              <input type="number" inputmode="numeric" id="utilMobileCost" placeholder="未入力">
+              <span>円</span>
+            </div>
+          </div>
         </div>
 
-        <button type="button" class="btn btn-primary" id="btnSaveUtility">💡 月別光熱費へ保存</button>
+        <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin:12px 0;">
+          <div class="kpi-box primary">
+            <span class="kpi-label">光熱費合計</span>
+            <span class="kpi-val" id="utilTotalPreview">¥0</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">携帯代（H9）</span>
+            <span class="kpi-val" id="utilMobilePreview">¥0</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnSaveUtility">💡 光熱費・携帯代を保存</button>
       </section>
       </div><!-- /#utilInputPane -->
     </div><!-- /#registerView -->
@@ -1375,6 +1478,7 @@
       const STORAGE_PASSCODE = 'kakeibo_app_passcode_v1';
       const STORAGE_DEFAULT_PAYER = 'kakeibo_default_payer_v1';
       const STORAGE_MODEL = 'kakeibo_model_v1';
+      const STORAGE_HISTORY = 'kakeibo_recent_history_v1';
 
       const MODEL_LABELS = {
         'gemini-4-hydrogen': 'gemini-4-hydrogen（高精度）',
@@ -1391,6 +1495,8 @@
         categories: [],
         models: ['gemini-4-hydrogen', 'gemini-3.8-flash'],
         availableMonths: [],
+        quickTemplates: [],
+        recentHistory: [],
         defaultPayer: localStorage.getItem(STORAGE_DEFAULT_PAYER) || '',
         selectedModel: localStorage.getItem(STORAGE_MODEL) || 'gemini-4-hydrogen',
         imageBase64: '',
@@ -1441,8 +1547,15 @@
         utilGasUsage: document.getElementById('utilGasUsage'),
         utilWaterCost: document.getElementById('utilWaterCost'),
         utilWaterUsage: document.getElementById('utilWaterUsage'),
+        utilMobileCost: document.getElementById('utilMobileCost'),
         utilTotalPreview: document.getElementById('utilTotalPreview'),
+        utilMobilePreview: document.getElementById('utilMobilePreview'),
         btnSaveUtility: document.getElementById('btnSaveUtility'),
+        quickTplWrap: document.getElementById('quickTplWrap'),
+        quickTplRow: document.getElementById('quickTplRow'),
+        recentHistoryCard: document.getElementById('recentHistoryCard'),
+        recentHistoryList: document.getElementById('recentHistoryList'),
+        btnClearHistory: document.getElementById('btnClearHistory'),
         utilSumPresets: document.getElementById('utilSumPresets'),
         utilFromMonthSelect: document.getElementById('utilFromMonthSelect'),
         utilToMonthSelect: document.getElementById('utilToMonthSelect'),
@@ -1657,6 +1770,104 @@
           state.availableMonths = [todayYmd().slice(0, 7)];
         }
         populateMonthSelects();
+
+        // よく使う手入力テンプレート
+        state.quickTemplates = cfg && Array.isArray(cfg.quickTemplates) ? cfg.quickTemplates : [];
+        renderQuickTemplates();
+        loadRecentHistory();
+      }
+
+      function renderQuickTemplates() {
+        el.quickTplRow.innerHTML = '';
+        if (!state.quickTemplates || state.quickTemplates.length === 0) {
+          el.quickTplWrap.classList.add('hidden');
+          return;
+        }
+        el.quickTplWrap.classList.remove('hidden');
+        state.quickTemplates.forEach(function (tpl) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quick-tpl-btn';
+          btn.textContent = tpl.label + (tpl.amount ? ' (' + formatYen(tpl.amount) + ')' : '');
+          btn.addEventListener('click', function () {
+            const baseDate =
+              state.groups.length > 0 ? state.groups[state.groups.length - 1].date : todayYmd();
+            const cat = state.categories.indexOf(tpl.category) >= 0 ? tpl.category : (state.categories[0] || 'その他');
+            state.groups.push({
+              id: nextId++,
+              date: baseDate,
+              payer: state.defaultPayer,
+              category: cat,
+              description: tpl.description || tpl.label,
+              customDesc: true,
+              expanded: true,
+              items: [{ id: nextId++, name: tpl.description || tpl.label, amount: Number(tpl.amount) || 0 }],
+            });
+            renderAll();
+          });
+          el.quickTplRow.appendChild(btn);
+        });
+      }
+
+      function loadRecentHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_HISTORY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          state.recentHistory = Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+        } catch (_) {
+          state.recentHistory = [];
+        }
+        renderRecentHistory();
+      }
+
+      function pushRecentHistory(entry) {
+        state.recentHistory.unshift(entry);
+        state.recentHistory = state.recentHistory.slice(0, 5);
+        try {
+          localStorage.setItem(STORAGE_HISTORY, JSON.stringify(state.recentHistory));
+        } catch (_) {
+          // ignore
+        }
+        renderRecentHistory();
+      }
+
+      function renderRecentHistory() {
+        el.recentHistoryList.innerHTML = '';
+        if (!state.recentHistory || state.recentHistory.length === 0) {
+          el.recentHistoryCard.classList.add('hidden');
+          return;
+        }
+        el.recentHistoryCard.classList.remove('hidden');
+        state.recentHistory.forEach(function (h) {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+
+          const top = document.createElement('div');
+          top.className = 'history-top';
+          const left = document.createElement('span');
+          left.textContent = h.title || '';
+          const right = document.createElement('span');
+          right.textContent = formatYen(h.amount || 0);
+          top.appendChild(left);
+          top.appendChild(right);
+
+          const meta = document.createElement('div');
+          meta.className = 'history-meta';
+          meta.textContent = (h.time || '') + (h.detail ? ' / ' + h.detail : '');
+
+          item.appendChild(top);
+          item.appendChild(meta);
+          el.recentHistoryList.appendChild(item);
+        });
+      }
+
+      function nowShortStr() {
+        const d = new Date();
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const da = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return mo + '/' + da + ' ' + hh + ':' + mm;
       }
 
       function populateMonthSelects() {
@@ -1754,6 +1965,8 @@
           (Number(el.utilGasCost.value) || 0) +
           (Number(el.utilWaterCost.value) || 0);
         el.utilTotalPreview.textContent = formatYen(Math.round(total));
+        const mobile = Number(el.utilMobileCost.value) || 0;
+        el.utilMobilePreview.textContent = formatYen(Math.round(mobile));
       }
 
       function loadUtilityForMonth(ym) {
@@ -1778,6 +1991,7 @@
             el.utilGasUsage.value = d.gasUsage === '' ? '' : d.gasUsage;
             el.utilWaterCost.value = d.waterCost === '' ? '' : d.waterCost;
             el.utilWaterUsage.value = d.waterUsage === '' ? '' : d.waterUsage;
+            el.utilMobileCost.value = d.mobileCost === '' || typeof d.mobileCost === 'undefined' ? '' : d.mobileCost;
 
             el.utilRowStatus.classList.remove('hidden', 'new');
             if (d.exists) {
@@ -1815,6 +2029,7 @@
               gasUsage: el.utilGasUsage.value,
               waterCost: el.utilWaterCost.value,
               waterUsage: el.utilWaterUsage.value,
+              mobileCost: el.utilMobileCost.value,
             },
           },
           25000
@@ -1828,13 +2043,27 @@
             const d = res.data;
             state.summaryData = null;
             state.utilSummaryData = null;
+            if (d.createdMonthlySheet && state.availableMonths.indexOf(d.ym) < 0) {
+              state.availableMonths.push(d.ym);
+              state.availableMonths.sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+              populateMonthSelects();
+            }
             el.utilRowStatus.classList.remove('hidden', 'new');
             el.utilRowStatus.textContent = '既存行（' + d.rowNumber + '行目）';
-            const syncNote = d.syncedMonthlySheet ? '／「' + d.ym + '」シートの参照も同期しました' : '';
+            const syncNote = d.syncedMonthlySheet ? '／「' + d.ym + '」シートの参照・携帯代も反映' : '';
             const rowNote = d.createdRow ? '（新規行を作成）' : '';
+            const mobileNote = d.mobileCost !== '' && typeof d.mobileCost !== 'undefined'
+              ? '・携帯代 ' + formatYen(d.mobileCost)
+              : '';
+            pushRecentHistory({
+              time: nowShortStr(),
+              title: '💡 ' + d.ym + ' 光熱費' + (mobileNote ? '・携帯代' : ''),
+              amount: (Number(d.totalCost) || 0) + (Number(d.mobileCost) || 0),
+              detail: '光熱費 ' + formatYen(d.totalCost) + mobileNote,
+            });
             showAlert(
               'success',
-              '✅ ' + d.ym + ' の光熱費（合計 ' + formatYen(d.totalCost) + '）を保存しました' + rowNote + syncNote
+              '✅ ' + d.ym + ' の光熱費（合計 ' + formatYen(d.totalCost) + mobileNote + '）を保存しました' + rowNote + syncNote
             );
           })
           .catch(function (err) {
@@ -3351,6 +3580,15 @@
               targetLabel +
               'へ登録しました！' +
               createdNote;
+            const summaryDetail = entries.map(function (e) {
+              return e.category + ': ' + e.description + ' (' + formatYen(e.amount) + ')';
+            }).join(' / ');
+            pushRecentHistory({
+              time: nowShortStr(),
+              title: '🧾 ' + (res.targetSheets ? res.targetSheets.join(',') : '') + '（' + res.count + '項目）',
+              amount: res.totalAmount,
+              detail: summaryDetail,
+            });
             state.groups = [];
             state.summaryData = null;
             if (Array.isArray(res.createdSheets) && res.createdSheets.length > 0) {
@@ -3423,11 +3661,17 @@
         if (e.target.value) loadUtilityForMonth(e.target.value);
       });
 
-      [el.utilElecCost, el.utilGasCost, el.utilWaterCost].forEach(function (inp) {
+      [el.utilElecCost, el.utilGasCost, el.utilWaterCost, el.utilMobileCost].forEach(function (inp) {
         inp.addEventListener('input', updateUtilityPreview);
       });
 
       el.btnSaveUtility.addEventListener('click', saveUtilityForm);
+
+      el.btnClearHistory.addEventListener('click', function () {
+        state.recentHistory = [];
+        localStorage.removeItem(STORAGE_HISTORY);
+        renderRecentHistory();
+      });
 
       el.utilSumPresets.addEventListener('click', function (e) {
         const btn = e.target.closest('button[data-preset]');
@@ -3527,6 +3771,9 @@
       });
 
       // Init
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
       if (state.gasUrl) {
         el.gasUrlInput.value = state.gasUrl;
       }
