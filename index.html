@@ -1599,10 +1599,11 @@
       const STORAGE_GAS_URL = 'kakeibo_gas_url_v1';
       const STORAGE_PASSCODE = 'kakeibo_app_passcode_v1';
       const STORAGE_DEFAULT_PAYER = 'kakeibo_default_payer_v1';
-      const STORAGE_MODEL = 'kakeibo_model_v1';
+      const STORAGE_MODEL = 'kakeibo_model_v2';
       const STORAGE_HISTORY = 'kakeibo_recent_history_v1';
 
       const MODEL_LABELS = {
+        'gemini-helium': 'gemini-helium（最新・高精度）',
         'gemini-4-hydrogen': 'gemini-4-hydrogen（高精度）',
         'gemini-3.8-flash': 'gemini-3.8-flash（高速・低コスト）',
       };
@@ -1615,12 +1616,12 @@
         activeTab: 'register',
         payers: [],
         categories: [],
-        models: ['gemini-4-hydrogen', 'gemini-3.8-flash'],
+        models: ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash'],
         availableMonths: [],
         quickTemplates: [],
         recentHistory: [],
         defaultPayer: localStorage.getItem(STORAGE_DEFAULT_PAYER) || '',
-        selectedModel: localStorage.getItem(STORAGE_MODEL) || 'gemini-4-hydrogen',
+        selectedModel: localStorage.getItem(STORAGE_MODEL) || 'gemini-helium',
         imageBase64: '',
         imageMime: 'image/jpeg',
         receiptTotal: null,
@@ -1863,7 +1864,7 @@
           state.defaultPayer = (cfg && cfg.defaultPayer) || state.payers[0] || '';
         }
         if (state.models.indexOf(state.selectedModel) < 0) {
-          state.selectedModel = (cfg && cfg.defaultModel) || state.models[0] || 'gemini-4-hydrogen';
+          state.selectedModel = (cfg && cfg.defaultModel) || state.models[0] || 'gemini-helium';
         }
 
         // 初期支払いプルダウンを構築
