@@ -1598,6 +1598,7 @@
     (function () {
       const STORAGE_GAS_URL = 'kakeibo_gas_url_v1';
       const STORAGE_PASSCODE = 'kakeibo_app_passcode_v1';
+      const STORAGE_CONFIG = 'kakeibo_app_config_v1';
       const STORAGE_DEFAULT_PAYER = 'kakeibo_default_payer_v1';
       const STORAGE_MODEL = 'kakeibo_model_v2';
       const STORAGE_HISTORY = 'kakeibo_recent_history_v1';
@@ -3227,6 +3228,7 @@
 
       function lockApp() {
         localStorage.removeItem(STORAGE_PASSCODE);
+        localStorage.removeItem(STORAGE_CONFIG);
         state.passcode = '';
         el.gasUrlInput.value = state.gasUrl;
         el.passcodeInput.value = '';
@@ -3234,6 +3236,57 @@
         el.headerActions.classList.add('hidden');
         el.stickyFooter.classList.add('hidden');
         el.lockScreen.classList.remove('hidden');
+      }
+
+      function saveCachedConfig(cfg) {
+        try {
+          localStorage.setItem(STORAGE_CONFIG, JSON.stringify(cfg || {}));
+        } catch (_) {
+          // ignore
+        }
+      }
+
+      function loadCachedConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CONFIG);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.payers) && parsed.payers.length > 0 && Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+            return parsed;
+          }
+        } catch (_) {
+          // ignore
+        }
+        return null;
+      }
+
+      function revalidateInBackground(gasUrl, code) {
+        callGasApi(gasUrl, { action: 'verify', passcode: code }, 20000)
+          .then(function (res) {
+            if (res && res.ok) {
+              const cfg = res.config || {};
+              saveCachedConfig(cfg);
+              // 入力中の画面を壊さないよう、年月一覧と定型テンプレートのみ静かに更新
+              if (Array.isArray(cfg.availableMonths) && cfg.availableMonths.length > 0) {
+                const prevKey = state.availableMonths.join(',');
+                const nextKey = cfg.availableMonths.join(',');
+                if (prevKey !== nextKey) {
+                  state.availableMonths = cfg.availableMonths;
+                  populateMonthSelects();
+                }
+              }
+              if (Array.isArray(cfg.quickTemplates)) {
+                state.quickTemplates = cfg.quickTemplates;
+                renderQuickTemplates();
+              }
+            } else if (res && res.ok === false) {
+              lockApp();
+              showLockError((res && res.message) || 'パスコードが変更されたため再ログインが必要です。');
+            }
+          })
+          .catch(function () {
+            // 通信一時失敗時はキャッシュ表示を維持（各操作時に再度認証される）
+          });
       }
 
       function tryUnlock(gasUrl, code, silent) {
@@ -3257,10 +3310,12 @@
               state.passcode = code;
               localStorage.setItem(STORAGE_GAS_URL, cleanUrl);
               localStorage.setItem(STORAGE_PASSCODE, code);
+              saveCachedConfig(res.config || {});
               applyServerConfig(res.config || {});
               openMainApp();
             } else {
               localStorage.removeItem(STORAGE_PASSCODE);
+              localStorage.removeItem(STORAGE_CONFIG);
               if (!silent) showLockError((res && res.message) || 'パスコードが正しくありません。');
             }
           })
@@ -4061,7 +4116,16 @@
       }
       const savedCode = localStorage.getItem(STORAGE_PASSCODE);
       if (state.gasUrl && savedCode) {
-        tryUnlock(state.gasUrl, savedCode, true);
+        const cachedCfg = loadCachedConfig();
+        if (cachedCfg) {
+          // キャッシュから即座にメイン画面を表示し、裏側で静かに最新設定を同期
+          state.passcode = savedCode;
+          applyServerConfig(cachedCfg);
+          openMainApp();
+          revalidateInBackground(state.gasUrl, savedCode);
+        } else {
+          tryUnlock(state.gasUrl, savedCode, true);
+        }
       }
     })();
   </script>
